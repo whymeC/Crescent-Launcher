@@ -140,5 +140,26 @@
       "The profile picture editor now shows a round preview instead of a flat oval.",
       "Long drop-down menus, such as the list of games when you add a widget, now scroll to the last item and open upwards when there is no room below."
     ]
+  },
+  "1.0.8": {
+    "features": [
+      "Two new animated wallpapers (Rainy Valley and Snowing Forest) and two new still wallpapers (Village and Windows XP).",
+      "Three new interface styles: Nature, Cozy and Tradition. They replace Liquid Glass and Cartoony. If you used one of those, Crescent switches you to Default.",
+      "Four new profile picture frames to unlock: Sakura, Thorns and Roses, Chroma and Crescent. They sit on top of your profile picture and line up by themselves, and so will every frame added later.",
+      "Offline status. Choose Offline and Crescent shows Offline, Touching Grass or Taking a Shower, picked at random each time you go offline."
+    ],
+    "reworks": [
+      "Borders are now called Frames.",
+      "The Hide/Show friends list button now sits between the page and the friends list instead of on top of the list.",
+      "The \"From my wallpaper\" and \"From my banner\" buttons are gone. Use the colour box to pick the exact colour you want.",
+      "The colour box has a new look that matches your interface style.",
+      "Boxes on the Account page are only as tall as what is inside them.",
+      "Picture, GIF and video widgets now use the width and height of the file you uploaded.",
+      "The upload window has a new look with rounded corners and follows your interface style."
+    ],
+    "bugfixes": [
+      "A profile picture that is a video or GIF now keeps the zoom and position you set in the editor.",
+      "The border of an uploaded banner now sticks to the banner, so no thin line of the background shows through."
+    ]
   }
 }

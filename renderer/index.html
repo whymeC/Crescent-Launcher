@@ -65,14 +65,14 @@
     </nav>
 
     <main class="main">
-      <button id="friends-show" class="friends-show" type="button" aria-label="Show friends list" title="Show friends list" data-icon="arrow"></button>
       <div id="page" class="page"></div>
+      <!-- the hide / show button sits in the page, just left of its scroll bar, next to the friends list -->
+      <button id="friends-toggle" class="friends-toggle" type="button" aria-expanded="true" aria-controls="friends" aria-label="Hide friends list" title="Hide friends list" data-icon="arrow"></button>
     </main>
 
-    <aside class="friends" aria-label="Friends">
+    <aside id="friends" class="friends" aria-label="Friends">
       <div class="f-head">
         <h2>Friends</h2>
-        <button id="friends-hide" class="icon-btn flip" type="button" aria-label="Hide friends list" title="Hide friends list" data-icon="arrow"></button>
       </div>
       <div class="f-empty">
         <p>Friends and chat aren't connected yet.</p>

@@ -14,7 +14,7 @@
     query: '', tab: 'all', sort: 'recent', layout: 'grid', featured: 0, themeTab: 'animated',
     snapshot: '', pollTimer: null, heroTimer: null, themeSig: '',
     bannerCache: null, liveBase: {}, miniSig: '', tip: Math.floor(Math.random() * 1000),
-    widgets: [], tags: [], gameTags: {}, milestones: [], borders: [], totalSeconds: 0, searchIndex: 0, searchResults: [],
+    widgets: [], tags: [], gameTags: {}, milestones: [], frames: [], totalSeconds: 0, searchIndex: 0, searchResults: [],
     jobs: [], openDl: null, dl: {}, afk: false, lastActive: Date.now(), idleTimer: null, lastUi: null, avatarCache: null,
   };
 
@@ -259,9 +259,11 @@
   /* ---------------- 1.0.5 helpers ---------------- */
 
   // Chilling and Do Not Disturb are your own choice. In-Game and AFK are worked out by Crescent.
-  const STATUS_PRESETS = [{ id: 'online', label: 'Online' }, { id: 'chilling', label: 'Chilling' }, { id: 'dnd', label: 'Do Not Disturb' }];
+  const STATUS_PRESETS = [{ id: 'online', label: 'Online' }, { id: 'chilling', label: 'Chilling' }, { id: 'dnd', label: 'Do Not Disturb' }, { id: 'offline', label: 'Offline' }];
   function statusInfo() {
     const s2 = state.profile.status || { preset: 'online', message: '' };
+    // Offline shows "Offline", "Touching Grass" or "Taking a Shower"; Crescent picks one each time you go offline
+    if (s2.preset === 'offline') return { id: 'offline', label: state.profile.offlineLabel || 'Offline' };
     if (s2.preset === 'dnd' || s2.preset === 'chilling') return { id: s2.preset, label: s2.message || STATUS_PRESETS.find((p) => p.id === s2.preset).label };
     const active = state.games.find((g) => state.running.has(g.id) || state.launching.has(g.id));
     if (active) return { id: 'ingame', label: `In-Game: ${active.title}` };
@@ -279,15 +281,23 @@
     return L > 0.4 ? '#111214' : '#ffffff';
   }
 
+  // Interface styles. Each one is a colour palette (see styles.css); "accent" is the colour buttons get until you pick your own.
+  const UI_STYLES = [
+    { id: 'default', name: 'Default', sub: 'Classic dark', accent: '#f1f1f3' },
+    { id: 'nature', name: 'Nature', sub: 'Deep forest greens', accent: '#8eb69b' },
+    { id: 'cozy', name: 'Cozy', sub: 'Warm browns and cream', accent: '#a78d78' },
+    { id: 'tradition', name: 'Tradition', sub: 'Red, gold and black', accent: '#ad0013' },
+  ];
+  const styleAccent = (id) => (UI_STYLES.find((u) => u.id === id) || UI_STYLES[0]).accent;
+
   // Interface style, accent colour and the transitions switch
   function applyLook() {
     const p = state.profile;
     const b = document.body;
-    b.classList.toggle('ui-glass', p.uiTheme === 'glass');
-    b.classList.toggle('ui-cartoon', p.uiTheme === 'cartoon');
+    for (const u of UI_STYLES) b.classList.toggle(`ui-${u.id}`, p.uiTheme === u.id);
     b.classList.toggle('no-transitions', state.settings.transitions === false);
     let color = p.accent?.color || '#f1f1f3';
-    if (p.uiTheme === 'cartoon' && (p.accent?.mode || 'default') === 'default') color = '#ff5a4d';
+    if ((p.accent?.mode || 'default') === 'default') color = styleAccent(p.uiTheme);
     document.documentElement.style.setProperty('--accent', color);
     document.documentElement.style.setProperty('--accent-ink', inkFor(color));
     document.documentElement.style.setProperty('--wall-dim', String(((p.wallpaperDim ?? 50) / 100) * 0.95));
@@ -375,7 +385,7 @@
   /* ---- widgets (the ones you add can be removed; the built-in ones cannot) ---- */
   function borderTarget(id) {
     const hours = state.totalSeconds / 3600;
-    const list = state.borders.filter((b) => b.hours > 0);
+    const list = state.frames.filter((b) => b.hours > 0);
     return id && id !== 'next' ? list.find((b) => b.id === id) : list.find((b) => b.hours > hours);
   }
   function borderWidget(widget, removable) {
@@ -383,20 +393,24 @@
     const b = borderTarget(widget?.borderId);
     const left = b ? Math.max(0, b.hours - hours) : 0;
     const body = !b
-      ? [h('div', { class: 'w-big', text: 'All unlocked' }), h('div', { class: 'card-sub', text: 'You have every border.' })]
+      ? [h('div', { class: 'w-big', text: 'All unlocked' }), h('div', { class: 'card-sub', text: 'You have every frame.' })]
       : left === 0
         ? [h('div', { class: 'w-big', text: 'Unlocked' }), h('div', { class: 'card-sub', text: `${b.name} is yours.` })]
-        : [h('div', { class: 'w-big', text: `${left.toFixed(1)} h` }), h('div', { class: 'bar' }, h('i', { style: `width:${Math.min(100, (hours / b.hours) * 100)}%` })), h('div', { class: 'card-sub', style: 'margin-top:6px', text: `until the ${b.name} border` })];
-    return h('section', { class: 'panel widget' }, h('h3', { text: 'Hours until border' }), body, removable ? removeX(widget) : null);
+        : [h('div', { class: 'w-big', text: `${left.toFixed(1)} h` }), h('div', { class: 'bar' }, h('i', { style: `width:${Math.min(100, (hours / b.hours) * 100)}%` })), h('div', { class: 'card-sub', style: 'margin-top:6px', text: `until the ${b.name} frame` })];
+    return h('section', { class: 'panel widget' }, h('h3', { text: 'Hours until frame' }), body, removable ? removeX(widget) : null);
   }
   const removeX = (w) => h('button', { class: 'w-x', type: 'button', 'aria-label': 'Remove widget', onclick: async () => { state.widgets = await api.removeWidget(w.id); render(false); } }, icon('x'));
   function widgetCard(w) {
     if (w.type === 'border-hours') return borderWidget(w, true);
     if (['image', 'gif', 'video'].includes(w.type)) {
+      // the widget is as big as the picture, GIF or video that was uploaded (and shrinks to fit when the page is narrower)
       const box = h('div', { class: 'w-media' });
-      box.style.aspectRatio = `${w.width || 16} / ${w.height || 9}`;
+      const ww = w.width || 320, hh = w.height || 180;
+      box.style.aspectRatio = `${ww} / ${hh}`;
       box.append(w.type === 'video' ? videoEl(w.url, null) : h('img', { src: w.url, alt: '' }));
-      return h('section', { class: 'panel widget media-widget' }, box, removeX(w));
+      const card = h('section', { class: 'panel widget media-widget' }, box, removeX(w));
+      card.style.width = `${ww}px`;
+      return card;
     }
     const g = state.games.find((x) => x.id === w.gameId);
     return h('section', { class: 'panel widget' }, h('h3', { text: 'Total time' }),
@@ -416,10 +430,10 @@
     let borderValue = 'next';
     modal((close) => {
       const gameBox = h('div', {}, window.UI.dropdown({ value: gameValue, label: 'Game', options: state.games.map((g) => [g.id, g.title]), onChange: (v) => { gameValue = v; } }));
-      const borderBox = h('div', {}, window.UI.dropdown({ value: 'next', label: 'Border', options: [['next', 'Next border to unlock'], ...state.borders.filter((b) => b.hours > 0).map((b) => [b.id, `${b.name} (${b.hours} h)`])], onChange: (v) => { borderValue = v; } }));
+      const borderBox = h('div', {}, window.UI.dropdown({ value: 'next', label: 'Frame', options: [['next', 'Next frame to unlock'], ...state.frames.filter((b) => b.hours > 0).map((b) => [b.id, `${b.name} (${b.hours} h)`])], onChange: (v) => { borderValue = v; } }));
       const defs = [
         ['game-time', 'Total time on a game', 'Shows how long you have played a game of your choice.'],
-        ['border-hours', 'Hours until a profile picture border', 'Shows how many hours you still need to unlock a border.'],
+        ['border-hours', 'Hours until a profile picture frame', 'Shows how many hours you still need to unlock a frame.'],
         ['image', 'Image', 'Show a picture of your own.'],
         ['gif', 'GIF', 'Show a GIF of your own (10 seconds at most).'],
         ['video', 'Video', 'Show a video of your own (10 seconds at most).'],
@@ -791,16 +805,40 @@
     return el;
   }
 
+  // A frame that is a picture (Sakura, Chroma...) sits on top of the profile picture. Main works out where
+  // the picture goes inside it, so every frame lines up by itself. Frames drawn with CSS keep their ring.
+  const frameArt = (id) => state.frames.find((f) => f.id === id && f.url && f.place) || null;
+  function frameImg(f) {
+    const img = h('img', { class: 'frame-img', src: f.url, alt: '', draggable: 'false' });
+    img.style.width = `${f.place.width}%`;
+    img.style.height = `${f.place.height}%`;
+    img.style.left = `${f.place.left}%`;
+    img.style.top = `${f.place.top}%`;
+    return img;
+  }
+  // The round picture, clipped on its own so a frame can reach past the edge
+  function fillAvatar(a, borderId, content) {
+    const f = frameArt(borderId);
+    a.classList.toggle('has-frame', !!f);
+    const clip = h('span', { class: 'av-clip' });
+    if (typeof content === 'string') clip.textContent = content; else clip.append(content);
+    a.replaceChildren(clip);
+    if (f) a.append(frameImg(f));
+  }
+
   function avatarEl(cls = 'avatar') {
     const p = state.profile;
     const a = h('span', { class: cls + borderClass() });
+    let content;
+    let v = null;
     if (p.avatarUrl) {
       const key = `${p.avatarUrl}|${JSON.stringify(p.avatarEdit || null)}`;
       if (!state.avatarCache || state.avatarCache.key !== key) state.avatarCache = { key, el: mediaEl(p.avatarUrl, p.avatarType, p.avatarEdit) };
-      a.append(state.avatarCache.el);
-      const v = state.avatarCache.el.tagName === 'VIDEO' ? state.avatarCache.el : null;
-      if (v && !state.afk) setTimeout(() => v.play()?.catch(() => {}), 0);
-    } else a.textContent = p.name[0]?.toUpperCase() || '?';
+      content = state.avatarCache.el;
+      v = content.tagName === 'VIDEO' ? content : null;
+    } else content = p.name[0]?.toUpperCase() || '?';
+    fillAvatar(a, p.border, content);
+    if (v && !state.afk) setTimeout(() => v.play()?.catch(() => {}), 0);
     return a;
   }
 
@@ -905,13 +943,14 @@
         onclick: async () => { state.profile = await api.setTheme(tab, t.id); applyTheme(); render(false); },
       }, thumbEl, h('span', { class: 't-name', text: t.name }), h('span', { class: 't-sub', text: t.available ? (cur.type === tab && cur.id === t.id ? 'In use' : 'Use this wallpaper') : `Missing: put ${t.file} in the ${t.folder} folder` }));
     });
-    const looks = [['default', 'Default', 'Classic dark'], ['glass', 'Liquid Glass', 'Frosted and shiny'], ['cartoon', 'Cartoony', 'Bold and playful']];
+    const looks = UI_STYLES.map((u) => [u.id, u.name, u.sub]);
     const uiCards = h('div', { class: 'ui-grid' }, looks.map(([id, name, sub]) => h('button', {
       class: `ui-card${state.profile.uiTheme === id ? ' on' : ''}`, type: 'button',
       onclick: async () => {
         state.profile = await api.setUiTheme(id);
         applyLook();
         uiCards.querySelectorAll('.ui-card').forEach((c, i) => c.classList.toggle('on', looks[i][0] === id));
+        if (!state.profile.accent || state.profile.accent.mode === 'default') render(false); // the colour swatches follow the style
       },
     }, h('div', { class: `ui-prev ${id}` }), h('b', { text: name }), h('small', { text: sub }))));
     return h('section', { class: 'panel' },
@@ -941,12 +980,12 @@
 
   function bordersPanel() {
     const hours = state.totalSeconds / 3600;
-    return h('section', { class: 'panel' }, h('h3', {}, 'Profile picture border', h('small', { class: 'card-sub', text: `${hours.toFixed(1)} h played` })),
-      h('div', { class: 'border-grid' }, state.borders.map((b) => {
+    return h('section', { class: 'panel' }, h('h3', {}, 'Profile picture frame', h('small', { class: 'card-sub', text: `${hours.toFixed(1)} h played` })),
+      h('div', { class: 'border-grid' }, state.frames.map((b) => {
         const unlocked = hours >= b.hours;
         const current = state.profile.border === b.id;
         const av = h('span', { class: `avatar bd-${b.id}` });
-        if (state.profile.avatarUrl) av.append(h('img', { src: state.profile.avatarUrl, alt: '' })); else av.textContent = state.profile.name[0]?.toUpperCase() || '?';
+        fillAvatar(av, b.id, state.profile.avatarUrl && state.profile.avatarType === 'image' ? h('img', { src: state.profile.avatarUrl, alt: '' }) : (state.profile.name[0]?.toUpperCase() || '?'));
         return h('button', {
           class: `border-opt${current ? ' on' : ''}`, type: 'button', disabled: !unlocked,
           onclick: async () => {
@@ -961,17 +1000,19 @@
   function lookPanel() {
     const glow = state.profile.glow || { on: false, color: '#6c8cff' };
     const accent = state.profile.accent || { mode: 'default', color: '#f1f1f3' };
-    const glowColor = h('input', { type: 'color', value: glow.color, 'aria-label': 'Banner glow colour' });
-    glowColor.addEventListener('change', async () => { state.profile = await api.setGlow(true, glowColor.value); render(false); });
-    const accentColor = h('input', { type: 'color', value: accent.color, 'aria-label': 'Accent colour' });
+    const glowColor = window.UI.colorPicker({ value: glow.color, label: 'Banner glow colour', onCommit: async (c) => { state.profile = await api.setGlow(true, c); render(false); } });
     const setAccent = async (mode, color) => {
       const r = await api.setAccent(mode, color);
       if (!r.ok) return failure(r.error);
       state.profile = r.profile; applyLook(); render(false);
     };
-    accentColor.addEventListener('change', () => setAccent('custom', accentColor.value));
+    const accentColor = window.UI.colorPicker({
+      value: accent.mode === 'default' ? styleAccent(state.profile.uiTheme) : accent.color, label: 'Accent colour',
+      onPreview: (c) => { document.documentElement.style.setProperty('--accent', c); document.documentElement.style.setProperty('--accent-ink', inkFor(c)); },
+      onCommit: (c) => setAccent('custom', c),
+    });
     const GLOWS = ['#6c8cff', '#4fe3b0', '#ff6fae', '#ffcf5a', '#ff5a4d', '#c58bff'];
-    const ACCENTS = ['#f1f1f3', '#6c8cff', '#4fe3b0', '#ff6fae', '#ffcf5a', '#ff5a4d', '#c58bff', '#4fe3ff'];
+    const ACCENTS = [styleAccent(state.profile.uiTheme), '#6c8cff', '#4fe3b0', '#ff6fae', '#ffcf5a', '#ff5a4d', '#c58bff', '#4fe3ff'];
     return h('section', { class: 'panel' },
       h('h3', { text: 'Edit your pictures' }),
       h('div', { class: 'btn-stack', style: 'margin-bottom:18px' }, button('Edit picture', 'ghost small', () => editExisting('avatar'), 'edit'), button('Edit banner', 'ghost small', () => editExisting('banner'), 'edit'), button('Edit mini profile', 'ghost small', () => editExisting('mini'), 'edit')),
@@ -979,9 +1020,9 @@
       h('div', { class: 'row-inline', style: 'margin-bottom:12px' }, switchEl(glow.on, async (on) => { state.profile = await api.setGlow(on, glow.color); render(false); }, 'Banner glow'), h('span', { class: 'sub', text: glow.on ? 'The glow is on' : 'Add a glow around your banner' }), glowColor),
       colorSwatches(GLOWS, glow.color, async (c) => { state.profile = await api.setGlow(true, c); render(false); }),
       h('h3', { style: 'margin-top:6px', text: 'Accent colour' }),
-      h('p', { class: 'sub', style: 'margin-bottom:12px', text: accent.mode === 'wallpaper' ? 'Taken from your wallpaper' : accent.mode === 'banner' ? 'Taken from your banner' : accent.mode === 'custom' ? 'Your own colour' : 'Default' }),
-      colorSwatches(ACCENTS, accent.mode === 'default' ? '#f1f1f3' : accent.color, (c) => (c === '#f1f1f3' ? setAccent('default') : setAccent('custom', c))),
-      h('div', { class: 'btn-stack' }, accentColor, button('From my wallpaper', 'ghost small', () => setAccent('wallpaper'), 'palette'), button('From my banner', 'ghost small', () => setAccent('banner'), 'palette')));
+      h('p', { class: 'sub', style: 'margin-bottom:12px', text: accent.mode === 'custom' ? 'Your own colour' : 'The colour of your interface style' }),
+      colorSwatches(ACCENTS, accent.mode === 'default' ? styleAccent(state.profile.uiTheme) : accent.color, (c) => (c.toLowerCase() === styleAccent(state.profile.uiTheme).toLowerCase() ? setAccent('default') : setAccent('custom', c))),
+      h('div', { class: 'row-inline', style: 'margin-top:12px' }, accentColor, h('span', { class: 'sub', text: 'Pick any exact colour' })));
   }
 
   function statusBlock() {
@@ -995,7 +1036,7 @@
         class: `chip-btn${cur.preset === p.id ? ' on' : ''}`, type: 'button', onclick: () => save(p.id, cur.message),
       }, h('i', { class: `st-dot st-${p.id}` }), p.label))),
       h('div', { class: 'row-inline' }, msg, button('Save', 'light small', () => save(cur.preset, msg.value))),
-      h('p', { class: 'card-sub', style: 'margin-top:10px', text: 'In-Game and AFK are set automatically. Offline shows when Crescent is closed.' }));
+      h('p', { class: 'card-sub', style: 'margin-top:10px', text: 'In-Game and AFK are set automatically. Choose Offline to look offline: Crescent shows Offline, Touching Grass or Taking a Shower at random.' }));
   }
 
   function pageAccount() {
@@ -1288,8 +1329,11 @@
   function applyFriends() {
     const hidden = !!state.settings.friendsHidden;
     $('#shell').classList.toggle('fc', hidden);
-    $('#friends-hide').tabIndex = hidden ? -1 : 0;
-    $('#friends-show').tabIndex = hidden ? 0 : -1;
+    const t = $('#friends-toggle');
+    t.setAttribute('aria-expanded', String(!hidden));
+    t.setAttribute('aria-label', hidden ? 'Show friends list' : 'Hide friends list');
+    t.title = hidden ? 'Show friends list' : 'Hide friends list';
+    $('#friends').inert = hidden;
   }
 
   /* ---------------- bell and update button ---------------- */
@@ -1402,14 +1446,12 @@
       sub.dataset.sig = `${st.id}|${st.label}`;
       sub.replaceChildren(h('i', { class: `st-dot st-${st.id}` }), st.label);
     }
-    const sig = `${p.banner?.url || ''}|${p.avatarUrl || ''}|${p.avatarType}|${p.name}|${p.border}|${JSON.stringify([p.avatarEdit, p.miniEdit])}`;
+    const sig = `${p.banner?.url || ''}|${p.avatarUrl || ''}|${p.avatarType}|${p.name}|${p.border}|${state.frames.length}|${JSON.stringify([p.avatarEdit, p.miniEdit])}`;
     if (sig === state.miniSig) return;
     state.miniSig = sig;
     const av = $('#acc-avatar');
     av.className = `avatar${borderClass()}`;
-    av.replaceChildren();
-    if (p.avatarUrl) av.append(mediaEl(p.avatarUrl, p.avatarType, p.avatarEdit));
-    else av.textContent = p.name[0]?.toUpperCase() || '?';
+    fillAvatar(av, p.border, p.avatarUrl ? mediaEl(p.avatarUrl, p.avatarType, p.avatarEdit) : (p.name[0]?.toUpperCase() || '?'));
     const bg = $('#acc-bg');
     bg.replaceChildren();
     if (p.banner) bg.append(mediaEl(p.banner.url, p.banner.type, p.miniEdit));
@@ -1489,7 +1531,7 @@
     state.running = running;
     state.jobs = res.updateJobs || [];
     state.totalSeconds = res.totalSeconds;
-    state.borders = res.borders;
+    state.frames = res.frames;
     const now = Date.now();
     sampleDownloads(res.games, now);
     for (const g of res.games) if (running.has(g.id)) state.liveBase[g.id] = { seconds: g.playSeconds, at: now };
@@ -1585,8 +1627,7 @@
     applyFriends();
     if (['settings', 'home'].includes(state.route)) render(false);
   };
-  $('#friends-hide').addEventListener('click', () => setFriendsHidden(true));
-  $('#friends-show').addEventListener('click', () => setFriendsHidden(false));
+  $('#friends-toggle').addEventListener('click', () => setFriendsHidden(!state.settings.friendsHidden));
 
   document.addEventListener('keydown', (e) => {
     if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'k') { e.preventDefault(); $('#search').focus(); }

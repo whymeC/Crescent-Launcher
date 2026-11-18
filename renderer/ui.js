@@ -20,6 +20,8 @@ window.UI = (() => {
     disk: '<rect x="3" y="7" width="18" height="10" rx="2"/><path d="M7 14h.01M17 12h-5"/>',
     folder: '<path d="M3 6h6l2 2h10v11H3z"/>', refresh: '<path d="M20 11a8 8 0 1 0-2 6M20 4v7h-7"/>',
     upload: '<path d="M12 19V6m0 0l-5 5m5-5l5 5"/>',
+    cloudCheck: '<path d="M7.5 18.5a4.5 4.5 0 0 1-.9-8.9 6 6 0 0 1 11.5 1.4 3.9 3.9 0 0 1-.6 7.5z"/><path d="M9.3 13.6l2 2 3.6-3.8"/>',
+    eyedropper: '<path d="M14.5 5.5l4 4M4 20l.8-3.6L15.2 6a2 2 0 0 1 2.8 0l0 0a2 2 0 0 1 0 2.8L7.6 19.2z"/>',
     uploadBox: '<path d="M12 15V4m0 0L8 8m4-4l4 4"/><path d="M4 14v3a3 3 0 0 0 3 3h10a3 3 0 0 0 3-3v-3"/>',
     // Hide Friends List: a window with a side panel and an arrow pointing into it
     panel: '<rect x="3" y="5" width="18" height="14" rx="4"/><path d="M15 5v14M6.5 12h5M9.5 9.5l2.5 2.5-2.5 2.5"/>',
@@ -140,18 +142,20 @@ window.UI = (() => {
     return close;
   }
 
-  // The "Upload your file." window. Resolves with the chosen File, or null when it is closed.
+  // The upload window: a header, then a dashed drop area with a Browse File button.
+  // Resolves with the chosen File, or null when it is closed.
   function uploadModal({ noun = 'your file.', accept = '', hint = '' } = {}) {
     return new Promise((resolve) => {
       let picked = false;
       const finish = (file) => { picked = true; resolve(file); };
       const close = modal((closeModal) => {
         const input = h('input', { type: 'file', accept, hidden: true });
-        const zone = h('div', { class: 'drop', tabindex: '0' },
-          icon('uploadBox'),
-          h('b', { text: 'Drop here' }),
-          h('span', {}, 'or ', h('a', { href: '#', class: 'browse', onclick: (e) => { e.preventDefault(); input.click(); } }, 'browse')),
-          hint ? h('small', { text: hint }) : null);
+        const browse = h('button', { class: 'u-browse', type: 'button', onclick: () => input.click() }, 'Browse File');
+        const zone = h('div', { class: 'drop', tabindex: '0', 'aria-label': `Upload ${noun}` },
+          icon('cloudCheck'),
+          h('b', { text: 'Choose a file or drag & drop it here' }),
+          hint ? h('small', { text: hint }) : null,
+          browse);
         input.addEventListener('change', () => { if (input.files[0]) { finish(input.files[0]); closeModal(); } });
         zone.addEventListener('dragover', (e) => { e.preventDefault(); zone.classList.add('over'); });
         zone.addEventListener('dragleave', () => zone.classList.remove('over'));
@@ -160,10 +164,12 @@ window.UI = (() => {
           const file = e.dataTransfer.files[0];
           if (file) { finish(file); closeModal(); }
         });
-        zone.addEventListener('keydown', (e) => e.key === 'Enter' && input.click());
+        zone.addEventListener('keydown', (e) => e.target === zone && e.key === 'Enter' && input.click());
         return [
           h('button', { class: 'u-x', type: 'button', 'aria-label': 'Close', onclick: closeModal }, icon('close')),
-          h('h3', {}, 'Upload ', h('em', { text: noun })),
+          h('div', { class: 'u-head' },
+            h('span', { class: 'u-badge' }, icon('cloudCheck')),
+            h('div', {}, h('h3', { text: 'Upload files' }), h('p', { class: 'u-sub', text: 'Select and upload the files of your choice' }))),
           zone, input,
         ];
       }, { cls: 'upload', onClose: () => !picked && resolve(null) });
@@ -171,10 +177,125 @@ window.UI = (() => {
     });
   }
 
+  /* ---- colour picker in the launcher's own style (replaces the grey system colour window) ---- */
+  const HEX = /^#[0-9a-f]{6}$/i;
+  function hexToRgb(hex) { const n = parseInt(hex.slice(1), 16); return [(n >> 16) & 255, (n >> 8) & 255, n & 255]; }
+  function rgbToHex(r, g, b) { return `#${[r, g, b].map((v) => Math.round(Math.min(255, Math.max(0, v))).toString(16).padStart(2, '0')).join('')}`; }
+  function rgbToHsv(r, g, b) {
+    r /= 255; g /= 255; b /= 255;
+    const max = Math.max(r, g, b), min = Math.min(r, g, b), d = max - min;
+    let hue = 0;
+    if (d) hue = max === r ? ((g - b) / d + (g < b ? 6 : 0)) : max === g ? (b - r) / d + 2 : (r - g) / d + 4;
+    return [hue * 60, max ? d / max : 0, max];
+  }
+  function hsvToRgb(hue, sat, val) {
+    const f = (n) => { const k = (n + hue / 60) % 6; return val - val * sat * Math.max(0, Math.min(k, 4 - k, 1)); };
+    return [f(5) * 255, f(3) * 255, f(1) * 255];
+  }
+
+  // value: '#rrggbb'. onPreview(hex) runs while dragging, onCommit(hex) when the window closes with a new colour.
+  function colorPicker({ value = '#ffffff', label = 'Colour', onPreview, onCommit } = {}) {
+    let [hue, sat, val] = rgbToHsv(...hexToRgb(HEX.test(value) ? value : '#ffffff'));
+    let startHex = rgbToHex(...hsvToRgb(hue, sat, val));
+    const current = () => rgbToHex(...hsvToRgb(hue, sat, val));
+
+    const root = h('div', { class: 'cp' });
+    const trigger = h('button', { class: 'cp-swatch', type: 'button', 'aria-label': label, 'aria-haspopup': 'dialog', 'aria-expanded': 'false' });
+    const pop = h('div', { class: 'cp-pop', role: 'dialog', 'aria-label': label });
+    const sv = h('div', { class: 'cp-sv' }, h('i', { class: 'cp-thumb' }));
+    const hueBar = h('div', { class: 'cp-hue' }, h('i', { class: 'cp-thumb' }));
+    const dot = h('span', { class: 'cp-dot' });
+    const field = (aria) => h('input', { class: 'cp-in', type: 'text', inputmode: 'numeric', maxlength: '3', 'aria-label': aria });
+    const hexIn = h('input', { class: 'cp-in cp-hex', type: 'text', maxlength: '7', spellcheck: 'false', 'aria-label': `${label} hex code` });
+    const [rIn, gIn, bIn] = [field('Red'), field('Green'), field('Blue')];
+    const done = h('button', { class: 'btn light small', type: 'button', onclick: () => close() }, 'Use this colour');
+
+    const top = h('div', { class: 'cp-top' });
+    if (window.EyeDropper) {
+      top.append(h('button', { class: 'cp-eye', type: 'button', 'aria-label': 'Pick a colour from the screen', onclick: async () => {
+        try { const r = await new window.EyeDropper().open(); if (HEX.test(r.sRGBHex)) { [hue, sat, val] = rgbToHsv(...hexToRgb(r.sRGBHex)); sync(true); } } catch { /* cancelled */ }
+      } }, icon('eyedropper')));
+    }
+    top.append(dot, hueBar);
+    pop.append(sv, top,
+      h('div', { class: 'cp-fields' }, hexIn, rIn, gIn, bIn),
+      h('div', { class: 'cp-labels' }, h('span', { text: 'HEX' }), h('span', { text: 'R' }), h('span', { text: 'G' }), h('span', { text: 'B' })),
+      done);
+    root.append(trigger, pop);
+
+    // fills in every part of the window from hue / sat / val; skip = the box the user is typing in
+    function sync(notify, skip) {
+      const hex = current();
+      const [r, g, b] = hexToRgb(hex);
+      trigger.style.background = hex;
+      dot.style.background = hex;
+      sv.style.backgroundColor = rgbToHex(...hsvToRgb(hue, 1, 1));
+      sv.firstChild.style.left = `${sat * 100}%`;
+      sv.firstChild.style.top = `${(1 - val) * 100}%`;
+      hueBar.firstChild.style.left = `${(hue / 360) * 100}%`;
+      if (skip !== hexIn) hexIn.value = hex;
+      if (skip !== rIn) rIn.value = String(r);
+      if (skip !== gIn) gIn.value = String(g);
+      if (skip !== bIn) bIn.value = String(b);
+      if (notify) onPreview?.(hex);
+    }
+
+    const drag = (el, move) => {
+      el.addEventListener('pointerdown', (e) => {
+        e.preventDefault();
+        el.setPointerCapture(e.pointerId);
+        const at = (ev) => { const r = el.getBoundingClientRect(); move(Math.min(1, Math.max(0, (ev.clientX - r.left) / r.width)), Math.min(1, Math.max(0, (ev.clientY - r.top) / r.height))); sync(true); };
+        at(e);
+        const onMove = (ev) => at(ev);
+        const onUp = () => { el.removeEventListener('pointermove', onMove); el.removeEventListener('pointerup', onUp); el.removeEventListener('pointercancel', onUp); };
+        el.addEventListener('pointermove', onMove); el.addEventListener('pointerup', onUp); el.addEventListener('pointercancel', onUp);
+      });
+    };
+    drag(sv, (x, y) => { sat = x; val = 1 - y; });
+    drag(hueBar, (x) => { hue = x * 360; });
+
+    hexIn.addEventListener('input', () => {
+      const t = hexIn.value.trim().startsWith('#') ? hexIn.value.trim() : `#${hexIn.value.trim()}`;
+      if (HEX.test(t)) { [hue, sat, val] = rgbToHsv(...hexToRgb(t)); sync(true, hexIn); }
+    });
+    const rgbInput = () => {
+      const n = [rIn, gIn, bIn].map((i) => Number(i.value));
+      if (n.every((v) => Number.isInteger(v) && v >= 0 && v <= 255)) { [hue, sat, val] = rgbToHsv(...n); sync(true, document.activeElement); }
+    };
+    [rIn, gIn, bIn].forEach((i) => i.addEventListener('input', rgbInput));
+    [hexIn, rIn, gIn, bIn].forEach((i) => i.addEventListener('blur', () => sync(false)));
+
+    const onOutside = (e) => { if (!root.contains(e.target)) close(); };
+    const onKey = (e) => { if (e.key === 'Escape') { e.stopPropagation(); close(true); } };
+    function open() {
+      startHex = current();
+      root.classList.add('open');
+      trigger.setAttribute('aria-expanded', 'true');
+      // open downwards, or upwards / to the left when there is more room there
+      const r = trigger.getBoundingClientRect();
+      root.classList.toggle('up', window.innerHeight - r.bottom < 330 && r.top > window.innerHeight - r.bottom);
+      root.classList.toggle('left', window.innerWidth - r.left < 280);
+      document.addEventListener('mousedown', onOutside, true);
+      document.addEventListener('keydown', onKey, true);
+    }
+    function close(cancel = false) {
+      if (!root.classList.contains('open')) return;
+      root.classList.remove('open');
+      trigger.setAttribute('aria-expanded', 'false');
+      document.removeEventListener('mousedown', onOutside, true);
+      document.removeEventListener('keydown', onKey, true);
+      if (cancel) { [hue, sat, val] = rgbToHsv(...hexToRgb(startHex)); sync(true); return; }
+      if (current() !== startHex) onCommit?.(current());
+    }
+    trigger.addEventListener('click', () => (root.classList.contains('open') ? close() : open()));
+    sync(false);
+    return root;
+  }
 
   /* ---------------- drop-down menu that matches the launcher ---------------- */
 
   let ddReady = false;
+
   function dropdown({ value, options, onChange, label, align = 'left' }) {
     if (!ddReady) {
       ddReady = true;
@@ -248,5 +369,5 @@ window.UI = (() => {
     return row;
   }
 
-  return { icon, h, popup, modal, uploadModal, moons, dropdown };
+  return { icon, h, popup, modal, uploadModal, moons, dropdown, colorPicker };
 })();

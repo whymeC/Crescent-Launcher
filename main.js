@@ -13,8 +13,9 @@ const { pathToFileURL } = require('node:url');
 const { scanAll, normName, NOT_GAME, GENERIC_DIR } = require('./scanner');
 const { deepScan } = require('./deepscan');
 const { listProcesses, matchGame, stopProcesses } = require('./tracker');
-const { dominantAccent, isHex } = require('./color');
-const { BORDERS, totalSeconds, checkMilestones } = require('./milestones');
+const { isHex } = require('./color');
+const { FRAMES, totalSeconds, checkMilestones } = require('./milestones');
+const { fitFrame, placement } = require('./frames');
 const perf = require('./perf');
 const { createUpdates } = require('./updates');
 
@@ -35,7 +36,7 @@ const BLOCKED_PROTOCOLS = new Set(['file:', 'javascript:', 'data:', 'vbscript:',
 const UPDATE_CHECK_INTERVAL_MS = 4 * 60 * 60 * 1000;
 const DEEP_SCAN_MAX_AGE_MS = 12 * 60 * 60 * 1000;
 
-// The folders "videos" and "images" sit next to package.json (and next to the app's resources once installed).
+// The folders "videos", "images" and "frames" sit next to package.json (and next to the app's resources once installed).
 const themeRoot = () => (app.isPackaged ? process.resourcesPath : __dirname);
 const mediaDir = () => path.join(app.getPath('userData'), 'media');
 
@@ -45,15 +46,23 @@ const THEMES = {
     { id: 'aurora-borealis', name: 'Aurora Borealis', file: 'AuroraBorealis.mp4' },
     { id: 'milkyway', name: 'Milkyway', file: 'Milkyway.mp4' },
     { id: 'singularity', name: 'Singularity', file: 'Singularity.mp4' },
+    { id: 'rainy-valley', name: 'Rainy Valley', file: 'RainyValley.mp4' },
+    { id: 'snowing-forest', name: 'Snowing Forest', file: 'SnowingForest.mp4' },
   ],
   still: [
     { id: 'natures-creativity', name: 'Midnight Eclipse over the Mountains', file: 'NaturesCreativity.png' },
     { id: 'snowy-mountains', name: 'Snowy Mountains', file: 'SnowyMountains.png' },
     { id: 'great-wave', name: 'The Great Wave off Kanagawa', file: 'TheGreatWaveoffKanagawa.png' },
     { id: 'mount-fuji', name: 'Mount Fuji', file: 'MountFuji.png' },
+    { id: 'village', name: 'Village', file: 'ResidentEvilVillage.png' },
+    { id: 'windows-xp', name: 'Windows XP', file: 'WindowsXP.png' },
   ],
 };
 const THEME_DIR = { animated: 'videos', still: 'images' };
+const UI_STYLES = ['default', 'nature', 'cozy', 'tradition'];
+// When someone is offline they show one of these, picked at random each time they go offline.
+const OFFLINE_LABELS = ['Offline', 'Touching Grass', 'Taking a Shower'];
+const randomOffline = () => OFFLINE_LABELS[Math.floor(Math.random() * OFFLINE_LABELS.length)];
 
 log.transports.file.level = 'info';
 autoUpdater.logger = log;
@@ -111,8 +120,13 @@ function loadData() {
     // older versions had a single "minimize" switch
     if (saved.settings?.minimizeOnGameStart && !saved.settings.onGameStart) data.settings.onGameStart = 'taskbar';
     delete data.settings.minimizeOnGameStart;
-    // In-Game and AFK are set automatically now; only Online, Chilling and Do Not Disturb are chosen by hand
-    if (!['online', 'chilling', 'dnd'].includes(data.profile.status?.preset)) data.profile.status = { ...data.profile.status, preset: 'online' };
+    // In-Game and AFK are set automatically; Online, Chilling, Do Not Disturb and Offline are chosen by hand
+    if (!['online', 'chilling', 'dnd', 'offline'].includes(data.profile.status?.preset)) data.profile.status = { ...data.profile.status, preset: 'online' };
+    if (!OFFLINE_LABELS.includes(data.profile.offlineLabel)) data.profile.offlineLabel = OFFLINE_LABELS[0];
+    // Liquid Glass and Cartoony are gone; the colour styles are Nature, Cozy and Tradition
+    if (!UI_STYLES.includes(data.profile.uiTheme)) data.profile.uiTheme = 'default';
+    // "From my wallpaper" and "From my banner" are gone; keep the colour that was picked as a normal colour
+    if (!['default', 'custom'].includes(data.profile.accent?.mode)) data.profile.accent = { mode: 'custom', color: isHex(data.profile.accent?.color) ? data.profile.accent.color : '#f1f1f3' };
   } catch (err) {
     if (hadData) log.warn('library.json unreadable, starting fresh', err);
   }
@@ -359,50 +373,57 @@ async function diskInfo(games) {
   }
 }
 
-const ANIM_ACCENT = { 'night-sky': '#7c8cff', 'aurora-borealis': '#4fe3b0', milkyway: '#b894ff', singularity: '#ff9a4d' };
-let accentKey = '';
-
-function accentFromFile(file) {
-  try {
-    const img = nativeImage.createFromPath(file);
-    if (img.isEmpty()) return null;
-    return dominantAccent(img.resize({ width: 48, height: 48 }).toBitmap());
-  } catch {
-    return null;
-  }
-}
-// The colour taken from the wallpaper or the banner; null when it cannot be read (videos, WEBP and GIF banners).
-function resolveAccent(mode) {
-  const p = data.profile;
-  if (mode === 'wallpaper') {
-    if (p.theme.type === 'animated') return ANIM_ACCENT[p.theme.id] || null;
-    const t = THEMES.still.find((x) => x.id === p.theme.id);
-    return p.theme.type === 'still' && t ? accentFromFile(path.join(themeRoot(), 'images', t.file)) : null;
-  }
-  if (mode === 'banner') return p.banner?.type === 'image' ? accentFromFile(path.join(mediaDir(), p.banner.file)) : null;
-  return null;
-}
-// Keeps a "from my wallpaper / banner" accent in step when the wallpaper or banner changes.
-function refreshAccent() {
-  const a = data.profile.accent;
-  if (a.mode !== 'wallpaper' && a.mode !== 'banner') { accentKey = ''; return; }
-  const key = `${a.mode}|${data.profile.theme.id}|${data.profile.banner?.file}`;
-  if (key === accentKey) return;
-  accentKey = key;
-  const c = resolveAccent(a.mode);
-  if (c) a.color = c;
-}
-
 function publicProfile() {
-  refreshAccent();
   const p = data.profile;
   return {
-    name: p.name, status: p.status, border: p.border, glow: p.glow, accent: p.accent, uiTheme: p.uiTheme,
+    name: p.name, status: p.status, offlineLabel: p.offlineLabel || OFFLINE_LABELS[0], border: p.border, glow: p.glow, accent: p.accent, uiTheme: p.uiTheme,
     avatarType: p.avatarType || 'image', avatarEdit: p.avatarEdit, bannerEdit: p.bannerEdit, miniEdit: p.miniEdit, wallpaperDim: p.wallpaperDim ?? 50,
     avatarUrl: p.avatar ? `crescent://media/${p.avatar}` : null,
     banner: p.banner ? { url: `crescent://media/${p.banner.file}`, type: p.banner.type, width: p.banner.width, height: p.banner.height } : null,
     theme: p.theme,
   };
+}
+
+// The frame pictures with the place where the profile picture goes inside each one. The lining up is worked
+// out once per picture (see frames.js) and remembered in a file, so adding a frame needs no extra work.
+const FIT_VERSION = 3;
+let frameCache = null;
+async function frameList() {
+  if (frameCache) return frameCache;
+  const cacheFile = path.join(app.getPath('userData'), 'frame-fit.json');
+  let saved = {};
+  try { saved = JSON.parse(fs.readFileSync(cacheFile, 'utf8')); } catch { /* first run */ }
+  const fresh = {};
+  let changed = false;
+  const out = [];
+  for (const f of FRAMES) {
+    if (!f.file) { out.push({ ...f }); continue; }
+    const file = path.join(themeRoot(), 'frames', f.file);
+    let place = null;
+    try {
+      const stat = fs.statSync(file);
+      const key = `${FIT_VERSION}|${stat.size}|${Math.round(stat.mtimeMs)}|${JSON.stringify(f.fit || null)}`;
+      if (saved[f.id]?.key === key) place = saved[f.id].place;
+      else {
+        await new Promise((r) => setImmediate(r)); // let the window breathe between the pictures
+        const img = nativeImage.createFromPath(file);
+        const { width, height } = img.getSize();
+        const bmp = img.toBitmap();
+        const alpha = new Uint8Array(width * height);
+        for (let i = 0; i < alpha.length; i++) alpha[i] = bmp[i * 4 + 3];
+        const fit = f.fit ? { ...f.fit, w: width, h: height } : fitFrame(alpha, width, height);
+        place = placement(fit);
+        changed = true;
+      }
+      fresh[f.id] = { key, place };
+    } catch (err) {
+      log.warn('Could not line up frame', f.id, err);
+    }
+    out.push(place ? { ...f, url: `crescent://theme/frames/${f.file}`, place } : { ...f, file: undefined });
+  }
+  if (changed) { try { fs.writeFileSync(cacheFile, JSON.stringify(fresh)); } catch { /* not important */ } }
+  frameCache = out;
+  return out;
 }
 
 async function buildList(force) {
@@ -412,7 +433,7 @@ async function buildList(force) {
     games, stores, profile: publicProfile(), settings: data.settings, disk: await diskInfo(games), running: [...running.keys()], scan: scanState,
     updateJobs: getUpdates().list(),
     widgets: data.widgets.map((w) => (w.file ? { ...w, url: `crescent://media/${w.file}` } : w)), tags: data.tags, gameTags: data.gameTags, milestones: data.milestones.slice(0, 60),
-    borders: BORDERS, totalSeconds: Math.round(totalSeconds(data)),
+    frames: await frameList(), totalSeconds: Math.round(totalSeconds(data)),
   };
 }
 
@@ -591,7 +612,7 @@ function registerMediaProtocol() {
     const url = new URL(req.url);
     const parts = decodeURIComponent(url.pathname).split('/').filter(Boolean);
     if (url.hostname === 'media' && parts.length === 1) return serveFile(path.join(mediaDir(), path.basename(parts[0])), req);
-    if (url.hostname === 'theme' && parts.length === 2 && ['videos', 'images'].includes(parts[0])) {
+    if (url.hostname === 'theme' && parts.length === 2 && ['videos', 'images', 'frames'].includes(parts[0])) {
       return serveFile(path.join(themeRoot(), parts[0], path.basename(parts[1])), req);
     }
     return new Response('Not found', { status: 404 });
@@ -732,15 +753,17 @@ function registerIpc() {
   });
 
   handle('profile:setStatus', (preset, message) => {
-    if (!['online', 'dnd', 'chilling'].includes(preset)) throw new Error('You can choose Online, Chilling or Do Not Disturb. In-Game and AFK are set automatically.');
+    if (!['online', 'dnd', 'chilling', 'offline'].includes(preset)) throw new Error('You can choose Online, Chilling, Do Not Disturb or Offline. In-Game and AFK are set automatically.');
+    // going offline picks a new offline status at random
+    if (preset === 'offline' && data.profile.status?.preset !== 'offline') data.profile.offlineLabel = randomOffline();
     data.profile.status = { preset, message: String(message || '').trim().slice(0, 60) };
     saveData();
     return publicProfile();
   });
   handle('profile:setBorder', (id) => attempt(async () => {
-    const b = BORDERS.find((x) => x.id === id);
-    if (!b) throw new Error('Unknown border.');
-    if (totalSeconds(data) / 3600 < b.hours) throw new Error(`Play ${b.hours} hours in total to unlock this border.`);
+    const b = FRAMES.find((x) => x.id === id);
+    if (!b) throw new Error('Unknown frame.');
+    if (totalSeconds(data) / 3600 < b.hours) throw new Error(`Play ${b.hours} hours in total to unlock this frame.`);
     data.profile.border = id;
     saveData();
     return { profile: publicProfile() };
@@ -751,7 +774,7 @@ function registerIpc() {
     return publicProfile();
   });
   handle('profile:setUiTheme', (id) => {
-    if (!['default', 'glass', 'cartoon'].includes(id)) throw new Error('Unknown style.');
+    if (!UI_STYLES.includes(id)) throw new Error('Unknown style.');
     data.profile.uiTheme = id;
     saveData();
     return publicProfile();
@@ -761,13 +784,6 @@ function registerIpc() {
     else if (mode === 'custom') {
       if (!isHex(color)) throw new Error('That is not a colour.');
       data.profile.accent = { mode, color: color.toLowerCase() };
-    } else if (mode === 'wallpaper' || mode === 'banner') {
-      const c = resolveAccent(mode);
-      if (!c) throw new Error(mode === 'banner'
-        ? 'Crescent could not read a colour from your banner. A PNG or JPG banner picture works best (not a video).'
-        : 'Pick a wallpaper first, then Crescent can take its colour.');
-      data.profile.accent = { mode, color: c };
-      accentKey = `${mode}|${data.profile.theme.id}|${data.profile.banner?.file}`;
     } else throw new Error('Unknown accent mode.');
     saveData();
     return { profile: publicProfile() };
@@ -994,6 +1010,6 @@ if (!app.requestSingleInstanceLock()) {
     app.on('activate', () => { if (BrowserWindow.getAllWindows().length === 0) createWindow(); });
   });
 
-  app.on('before-quit', () => { app.isQuitting = true; data.profile.presence = 'offline'; destroyOverlay(); if (tray) tray.destroy(); saveData(); });
+  app.on('before-quit', () => { app.isQuitting = true; data.profile.presence = 'offline'; data.profile.offlineLabel = randomOffline(); destroyOverlay(); if (tray) tray.destroy(); saveData(); });
   app.on('window-all-closed', () => { if (!isMac) app.quit(); });
 }

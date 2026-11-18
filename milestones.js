@@ -1,15 +1,23 @@
 'use strict';
 
-// Local milestones (the Milestones page) and the profile picture borders that unlock with play time.
+// Local milestones (the Milestones page) and the profile picture frames that unlock with play time.
 
-const BORDERS = [
-  { id: 'none', name: 'No border', hours: 0 },
+// Profile picture frames. Frames without a "file" are drawn with CSS rings. Frames with a "file" are PNG pictures
+// from the "frames" folder: they sit on top of the profile picture and are lined up automatically (see frames.js).
+// To add a frame: drop the PNG in "frames" and add a line here. If a very unusual frame is not lined up right,
+// add fit: { cx, cy, r } (the see-through circle in pixels of the PNG) to that line.
+const FRAMES = [
+  { id: 'none', name: 'No frame', hours: 0 },
   { id: 'classic', name: 'Classic', hours: 0 },
   { id: 'silver', name: 'Silver Frame', hours: 5 },
   { id: 'gold', name: 'Gold Frame', hours: 25 },
   { id: 'emerald', name: 'Emerald Frame', hours: 50 },
   { id: 'aurora', name: 'Aurora Ring', hours: 100 },
   { id: 'stellar', name: 'Stellar Ring', hours: 250 },
+  { id: 'sakura', name: 'Sakura Frame', hours: 600, file: 'SakuraFrame.png' },
+  { id: 'thorns-and-roses', name: 'Thorns and Roses Frame', hours: 650, file: 'ThornsAndRosesFrame.png' },
+  { id: 'chroma', name: 'Chroma Frame', hours: 700, file: 'ChromaFrames.png' },
+  { id: 'crescent', name: 'Crescent Frame', hours: 750, file: 'CrescentFrame.png', fit: { cx: 316, cy: 261, r: 183 } },
 ];
 const HOUR_STEPS = [1, 5, 10, 25, 50, 100, 250, 500];
 const LIBRARY_STEPS = [10, 25, 50, 100];
@@ -36,10 +44,10 @@ function checkMilestones(data, games, { silent = false, now = Date.now() } = {})
   }
   for (const n of LIBRARY_STEPS) if (games.length >= n) add(`library:${n}`, 'library', `Your library grew to ${n} games`);
   const hours = totalSeconds(data) / 3600;
-  for (const b of BORDERS) if (b.hours > 0 && hours >= b.hours) add(`border:${b.id}`, 'border', `Unlocked the ${b.name} achievement`);
+  for (const b of FRAMES) if (b.hours > 0 && hours >= b.hours) add(`border:${b.id}`, 'border', `Unlocked the ${b.name} achievement`);
 
   if (data.milestones.length > 200) data.milestones.length = 200;
   return fresh;
 }
 
-module.exports = { BORDERS, HOUR_STEPS, totalSeconds, checkMilestones };
+module.exports = { FRAMES, HOUR_STEPS, totalSeconds, checkMilestones };
