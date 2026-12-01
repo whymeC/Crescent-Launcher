@@ -161,5 +161,28 @@
       "A profile picture that is a video or GIF now keeps the zoom and position you set in the editor.",
       "The border of an uploaded banner now sticks to the banner, so no thin line of the background shows through."
     ]
+<<<<<<< HEAD
+=======
+  },
+  "2.0.0": {
+    "features": [
+      "A brand new look for Crescent, called Eclipse: floating glass panels, a pill-shaped side rail that unfolds when you hover it, a floating top bar and a status island at the bottom.",
+      "A new Home dashboard with a live clock, your Jump Back In game, a dotted play-time dial that counts down to your next profile frame and a quick look at your library.",
+      "A + button in the side rail. Add a game, scan for games, search every drive or create a tag from one menu.",
+      "A frame ladder on the Milestones page that shows your progress towards every profile frame.",
+      "Crescent now ships its own fonts (Manrope, Instrument Serif and Doto), so it looks the same on every PC.",
+      "Font settings on the Account page: pick the interface font (Manrope, Inter, Nunito or your system font), the heading style (serif or sans) and the number style (dotted or plain).",
+      "A new setting, \"Keep the side menu open\", keeps the menu on the left unfolded with its names instead of opening it when you hover over it.",
+      "A new App icon setting in Settings: choose between ten icons (Classic, Lunar, Eclipse, Ring, Glass, Dotted, Nature, Cozy, Tradition and Light). It changes the icon on your desktop, in the Start menu, on the taskbar and in the system tray. The little moon inside Crescent stays the same."
+    ],
+    "reworks": [
+      "Every page, card, button, switch, menu, pop-up and window was redesigned with glass panels, soft glows and rounder shapes. Your wallpapers, videos and frames are untouched.",
+      "The Default interface style is now called Lunar, with a violet glow. Nature, Cozy and Tradition keep their colours and now use the new layout.",
+      "Accent colour swatches now glow in their own colour."
+    ],
+    "optimizations": [
+      "Fewer layout changes when the friends list opens and closes."
+    ]
+>>>>>>> 5bd5647fd22f36633a1f26b57d2c5ac6a3c5cba4
   }
 }

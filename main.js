@@ -18,6 +18,7 @@ const { FRAMES, totalSeconds, checkMilestones } = require('./milestones');
 const { fitFrame, placement } = require('./frames');
 const perf = require('./perf');
 const { createUpdates } = require('./updates');
+const { applyShortcutIcons } = require('./shortcut-icons');
 
 // Our own address type for the user's pictures/videos and the bundled wallpapers.
 protocol.registerSchemesAsPrivileged([
@@ -60,6 +61,25 @@ const THEMES = {
 };
 const THEME_DIR = { animated: 'videos', still: 'images' };
 const UI_STYLES = ['default', 'nature', 'cozy', 'tradition'];
+<<<<<<< HEAD
+=======
+// font choices on the Account page: interface font, heading style and number style
+const FONT_CHOICES = { ui: ['manrope', 'inter', 'nunito', 'system'], heading: ['serif', 'sans'], numbers: ['dots', 'plain'] };
+// app icons people can pick on the Settings page (files in renderer/logos)
+const APP_ICONS = ['classic', 'lunar', 'eclipse', 'ring', 'glass', 'dotted', 'nature', 'cozy', 'tradition', 'light'];
+// Windows: the same icon on the desktop, Start menu and taskbar shortcuts (does nothing in development or on other systems)
+function applyIconToShortcuts(id) {
+  if (!app.isPackaged) return;
+  applyShortcutIcons({ app, shell, id: APP_ICONS.includes(id) ? id : 'classic', logosDir: path.join(__dirname, 'renderer', 'logos') });
+}
+function appIconImage(id, size) {
+  let img;
+  try { img = nativeImage.createFromBuffer(fs.readFileSync(path.join(__dirname, 'renderer', 'logos', `${APP_ICONS.includes(id) ? id : 'classic'}.png`))); }
+  catch { try { img = nativeImage.createFromBuffer(fs.readFileSync(path.join(__dirname, 'build', 'icon.png'))); } catch { return nativeImage.createEmpty(); } }
+  return size ? img.resize({ width: size, height: size }) : img;
+}
+const cleanFont = (f) => Object.fromEntries(Object.entries(FONT_CHOICES).map(([k, list]) => [k, list.includes(f?.[k]) ? f[k] : list[0]]));
+>>>>>>> 5bd5647fd22f36633a1f26b57d2c5ac6a3c5cba4
 // When someone is offline they show one of these, picked at random each time they go offline.
 const OFFLINE_LABELS = ['Offline', 'Touching Grass', 'Taking a Shower'];
 const randomOffline = () => OFFLINE_LABELS[Math.floor(Math.random() * OFFLINE_LABELS.length)];
@@ -85,14 +105,14 @@ const DEFAULT_SETTINGS = {
   onGameStart: 'keep', restoreAfterGame: true, overlayEnabled: false, transitions: true,
   autoScan: true, deepScan: true, trackPlaytime: true,
   autoCheckUpdates: true, autoDownloadUpdates: true, showUpdateLogs: true, notifyGameUpdates: true,
-  heroTransition: true,
+  heroTransition: true, sideMenuOpen: false,
   afkMode: true, afkMinutes: 5, compatibilityMode: false, steamUsername: '',
 };
 const DEFAULTS = () => ({
   profile: {
     name: 'Player', avatar: null, banner: null, theme: { type: 'none', id: null },
     status: { preset: 'online', message: '' }, border: 'none', glow: { on: false, color: '#6c8cff' },
-    accent: { mode: 'default', color: '#f1f1f3' }, uiTheme: 'default',
+    accent: { mode: 'default', color: '#f1f1f3' }, uiTheme: 'default', font: { ui: 'manrope', heading: 'serif', numbers: 'dots' }, appIcon: 'classic',
     avatarType: 'image', avatarEdit: null, bannerEdit: null, miniEdit: null, wallpaperDim: 50,
   },
   settings: { ...DEFAULT_SETTINGS },
@@ -125,6 +145,11 @@ function loadData() {
     if (!OFFLINE_LABELS.includes(data.profile.offlineLabel)) data.profile.offlineLabel = OFFLINE_LABELS[0];
     // Liquid Glass and Cartoony are gone; the colour styles are Nature, Cozy and Tradition
     if (!UI_STYLES.includes(data.profile.uiTheme)) data.profile.uiTheme = 'default';
+<<<<<<< HEAD
+=======
+    data.profile.font = cleanFont(data.profile.font);
+    if (!APP_ICONS.includes(data.profile.appIcon)) data.profile.appIcon = 'classic';
+>>>>>>> 5bd5647fd22f36633a1f26b57d2c5ac6a3c5cba4
     // "From my wallpaper" and "From my banner" are gone; keep the colour that was picked as a normal colour
     if (!['default', 'custom'].includes(data.profile.accent?.mode)) data.profile.accent = { mode: 'custom', color: isHex(data.profile.accent?.color) ? data.profile.accent.color : '#f1f1f3' };
   } catch (err) {
@@ -263,10 +288,7 @@ function showWindow() {
 }
 function ensureTray() {
   if (tray) return;
-  let img;
-  try { img = nativeImage.createFromBuffer(fs.readFileSync(path.join(__dirname, 'build', 'icon.png'))).resize({ width: 16, height: 16 }); }
-  catch { img = nativeImage.createEmpty(); }
-  tray = new Tray(img);
+  tray = new Tray(appIconImage(data.profile.appIcon, 16));
   tray.setToolTip('Crescent');
   tray.setContextMenu(Menu.buildFromTemplate([{ label: 'Open Crescent', click: showWindow }, { label: 'Quit', click: () => app.quit() }]));
   tray.on('click', showWindow);
@@ -376,7 +398,11 @@ async function diskInfo(games) {
 function publicProfile() {
   const p = data.profile;
   return {
+<<<<<<< HEAD
     name: p.name, status: p.status, offlineLabel: p.offlineLabel || OFFLINE_LABELS[0], border: p.border, glow: p.glow, accent: p.accent, uiTheme: p.uiTheme,
+=======
+    name: p.name, status: p.status, offlineLabel: p.offlineLabel || OFFLINE_LABELS[0], border: p.border, glow: p.glow, accent: p.accent, uiTheme: p.uiTheme, font: cleanFont(p.font), appIcon: APP_ICONS.includes(p.appIcon) ? p.appIcon : 'classic',
+>>>>>>> 5bd5647fd22f36633a1f26b57d2c5ac6a3c5cba4
     avatarType: p.avatarType || 'image', avatarEdit: p.avatarEdit, bannerEdit: p.bannerEdit, miniEdit: p.miniEdit, wallpaperDim: p.wallpaperDim ?? 50,
     avatarUrl: p.avatar ? `crescent://media/${p.avatar}` : null,
     banner: p.banner ? { url: `crescent://media/${p.banner.file}`, type: p.banner.type, width: p.banner.width, height: p.banner.height } : null,
@@ -779,6 +805,23 @@ function registerIpc() {
     saveData();
     return publicProfile();
   });
+  handle('profile:setAppIcon', (id) => {
+    if (!APP_ICONS.includes(id)) throw new Error('Unknown icon.');
+    data.profile.appIcon = id;
+    saveData();
+    // switch the window / taskbar and tray icon right away
+    if (mainWindow && !mainWindow.isDestroyed() && !isMac) mainWindow.setIcon(appIconImage(id));
+    if (isMac && app.dock) app.dock.setIcon(appIconImage(id));
+    if (tray) tray.setImage(appIconImage(id, 16));
+    applyIconToShortcuts(id); // Windows: desktop, Start menu and taskbar shortcuts
+    return publicProfile();
+  });
+  handle('profile:setFont', (key, value) => {
+    if (!FONT_CHOICES[key] || !FONT_CHOICES[key].includes(value)) throw new Error('Unknown font choice.');
+    data.profile.font = { ...cleanFont(data.profile.font), [key]: value };
+    saveData();
+    return publicProfile();
+  });
   handle('accent:set', (mode, color) => attempt(async () => {
     if (mode === 'default') data.profile.accent = { mode, color: '#f1f1f3' };
     else if (mode === 'custom') {
@@ -968,8 +1011,8 @@ function setupAutoUpdater() {
 function createWindow() {
   mainWindow = new BrowserWindow({
     width: 1280, height: 800, minWidth: 960, minHeight: 600,
-    backgroundColor: '#0e0f11', title: 'Crescent',
-    icon: path.join(__dirname, 'build', 'icon.png'),
+    backgroundColor: '#0b0c12', title: 'Crescent',
+    icon: appIconImage(data.profile.appIcon),
     ...(isMac ? { titleBarStyle: 'hiddenInset', trafficLightPosition: { x: 16, y: 16 } } : { frame: false }),
     webPreferences: { preload: path.join(__dirname, 'preload.js'), contextIsolation: true, nodeIntegration: false, sandbox: true },
   });
@@ -1000,6 +1043,8 @@ if (!app.requestSingleInstanceLock()) {
     registerMediaProtocol();
     registerIpc();
     createWindow();
+    // an update can bring back the default shortcut icons, so a chosen icon is put on them again at start
+    if (data.profile.appIcon !== 'classic') setTimeout(() => applyIconToShortcuts(data.profile.appIcon), 5000);
     if (app.isPackaged) setupAutoUpdater(); // updates only work in installed builds
 
     setTimeout(trackerTick, 3000);

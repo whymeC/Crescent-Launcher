@@ -33,6 +33,8 @@ contextBridge.exposeInMainWorld('launcher', {
   setBorder: call('profile:setBorder'),
   setGlow: call('profile:setGlow'),
   setUiTheme: call('profile:setUiTheme'),
+  setFont: call('profile:setFont'),
+  setAppIcon: call('profile:setAppIcon'),
   setAccent: call('accent:set'),
   addWidget: call('widgets:add'),
   removeWidget: call('widgets:remove'),

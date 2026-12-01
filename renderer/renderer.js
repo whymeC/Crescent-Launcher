@@ -12,7 +12,7 @@
     themes: null, version: '', update: { state: 'idle' }, scan: { active: false, text: '' },
     stack: ['home'], pos: 0, route: 'home',
     query: '', tab: 'all', sort: 'recent', layout: 'grid', featured: 0, themeTab: 'animated',
-    snapshot: '', pollTimer: null, heroTimer: null, themeSig: '',
+    snapshot: '', pollTimer: null, heroTimer: null, clockTimer: null, themeSig: '',
     bannerCache: null, liveBase: {}, miniSig: '', tip: Math.floor(Math.random() * 1000),
     widgets: [], tags: [], gameTags: {}, milestones: [], frames: [], totalSeconds: 0, searchIndex: 0, searchResults: [],
     jobs: [], openDl: null, dl: {}, afk: false, lastActive: Date.now(), idleTimer: null, lastUi: null, avatarCache: null,
@@ -283,7 +283,11 @@
 
   // Interface styles. Each one is a colour palette (see styles.css); "accent" is the colour buttons get until you pick your own.
   const UI_STYLES = [
+<<<<<<< HEAD
     { id: 'default', name: 'Default', sub: 'Classic dark', accent: '#f1f1f3' },
+=======
+    { id: 'default', name: 'Lunar', sub: 'Midnight glass', accent: '#9d8fff' },
+>>>>>>> 5bd5647fd22f36633a1f26b57d2c5ac6a3c5cba4
     { id: 'nature', name: 'Nature', sub: 'Deep forest greens', accent: '#8eb69b' },
     { id: 'cozy', name: 'Cozy', sub: 'Warm browns and cream', accent: '#a78d78' },
     { id: 'tradition', name: 'Tradition', sub: 'Red, gold and black', accent: '#ad0013' },
@@ -291,12 +295,33 @@
   const styleAccent = (id) => (UI_STYLES.find((u) => u.id === id) || UI_STYLES[0]).accent;
 
   // Interface style, accent colour and the transitions switch
+  // Fonts people can pick on the Account page: [id, label, CSS font used for the preview on its button]
+  const FONT_CHOICES = {
+    ui: [['manrope', 'Manrope', '"Manrope", sans-serif'], ['inter', 'Inter', '"Inter", sans-serif'], ['nunito', 'Nunito', '"Nunito", sans-serif'], ['system', 'System', '"Segoe UI", system-ui, sans-serif']],
+    heading: [['serif', 'Serif', '"Instrument Serif", serif'], ['sans', 'Sans', 'inherit']],
+    numbers: [['dots', 'Dotted', '"Doto", monospace'], ['plain', 'Plain', 'inherit']],
+  };
+  const FONT_CLASS = { ui: 'font-ui', heading: 'font-heading', numbers: 'font-num' };
+  // App icons people can pick in Settings: [id, label] (the pictures are in renderer/logos)
+  const APP_ICONS = [['classic', 'Classic'], ['lunar', 'Lunar'], ['eclipse', 'Eclipse'], ['ring', 'Ring'], ['glass', 'Glass'], ['dotted', 'Dotted'], ['nature', 'Nature'], ['cozy', 'Cozy'], ['tradition', 'Tradition'], ['light', 'Light']];
+
   function applyLook() {
     const p = state.profile;
     const b = document.body;
+<<<<<<< HEAD
     for (const u of UI_STYLES) b.classList.toggle(`ui-${u.id}`, p.uiTheme === u.id);
     b.classList.toggle('no-transitions', state.settings.transitions === false);
     let color = p.accent?.color || '#f1f1f3';
+=======
+    for (const key of Object.keys(FONT_CHOICES)) {
+      const now = p.font?.[key] || FONT_CHOICES[key][0][0];
+      for (const [id] of FONT_CHOICES[key]) b.classList.toggle(`${FONT_CLASS[key]}-${id}`, now === id);
+    }
+    for (const u of UI_STYLES) b.classList.toggle(`ui-${u.id}`, p.uiTheme === u.id);
+    b.classList.toggle('no-transitions', state.settings.transitions === false);
+    b.classList.toggle('rail-open', !!state.settings.sideMenuOpen);
+    let color = p.accent?.color || '#9d8fff';
+>>>>>>> 5bd5647fd22f36633a1f26b57d2c5ac6a3c5cba4
     if ((p.accent?.mode || 'default') === 'default') color = styleAccent(p.uiTheme);
     document.documentElement.style.setProperty('--accent', color);
     document.documentElement.style.setProperty('--accent-ink', inkFor(color));
@@ -396,13 +421,24 @@
       ? [h('div', { class: 'w-big', text: 'All unlocked' }), h('div', { class: 'card-sub', text: 'You have every frame.' })]
       : left === 0
         ? [h('div', { class: 'w-big', text: 'Unlocked' }), h('div', { class: 'card-sub', text: `${b.name} is yours.` })]
+<<<<<<< HEAD
         : [h('div', { class: 'w-big', text: `${left.toFixed(1)} h` }), h('div', { class: 'bar' }, h('i', { style: `width:${Math.min(100, (hours / b.hours) * 100)}%` })), h('div', { class: 'card-sub', style: 'margin-top:6px', text: `until the ${b.name} frame` })];
+=======
+        : [h('div', { class: 'w-big', text: `${left.toFixed(1)} h` }), h('div', { class: 'bar' }, h('i', { style: `width:${Math.min(100, (hours / b.hours) * 100)}%` })), h('div', { class: 'card-sub', style: 'margin-top:6px', text: `until ${b.name}` })];
+>>>>>>> 5bd5647fd22f36633a1f26b57d2c5ac6a3c5cba4
     return h('section', { class: 'panel widget' }, h('h3', { text: 'Hours until frame' }), body, removable ? removeX(widget) : null);
   }
   const removeX = (w) => h('button', { class: 'w-x', type: 'button', 'aria-label': 'Remove widget', onclick: async () => { state.widgets = await api.removeWidget(w.id); render(false); } }, icon('x'));
+  // Size of a picture / GIF / video widget: a similar area for every file, with only the shape following the file.
+  // The shape is kept between 0.6 (tall) and 2.2 (wide); anything more extreme is cropped slightly to fit.
+  function mediaSize(width, height) {
+    const ratio = Math.min(2.2, Math.max(0.6, (Number(width) || 16) / (Number(height) || 9)));
+    return { w: Math.round(Math.sqrt(300 * 190 * ratio)), ratio };
+  }
   function widgetCard(w) {
     if (w.type === 'border-hours') return borderWidget(w, true);
     if (['image', 'gif', 'video'].includes(w.type)) {
+<<<<<<< HEAD
       // the widget is as big as the picture, GIF or video that was uploaded (and shrinks to fit when the page is narrower)
       const box = h('div', { class: 'w-media' });
       const ww = w.width || 320, hh = w.height || 180;
@@ -410,6 +446,16 @@
       box.append(w.type === 'video' ? videoEl(w.url, null) : h('img', { src: w.url, alt: '' }));
       const card = h('section', { class: 'panel widget media-widget' }, box, removeX(w));
       card.style.width = `${ww}px`;
+=======
+      // Not shown at the file's pixel size. Every picture, GIF or video gets about the same area and only its shape
+      // follows the file: wide ones get a bit wider and flatter, tall ones a bit narrower and taller.
+      const { w: boxW, ratio } = mediaSize(w.width, w.height);
+      const box = h('div', { class: 'w-media' });
+      box.style.aspectRatio = `${ratio}`;
+      box.append(w.type === 'video' ? videoEl(w.url, null) : h('img', { src: w.url, alt: '' }));
+      const card = h('section', { class: 'panel widget media-widget' }, box, removeX(w));
+      card.style.width = `${boxW}px`; // shrinks to fit when the page is narrower, the height follows
+>>>>>>> 5bd5647fd22f36633a1f26b57d2c5ac6a3c5cba4
       return card;
     }
     const g = state.games.find((x) => x.id === w.gameId);
@@ -473,9 +519,10 @@
       h('div', { class: 'page-head' }, h('div', {}, h('h1', { text: 'Milestones' }), h('p', { class: 'sub', text: 'The little moments you have earned.' }))),
       h('div', { class: 'cols even', style: 'margin-bottom:16px' },
         h('section', { class: 'panel' }, h('h3', {}, 'Activity feed', h('small', { class: 'card-sub', text: 'Recent milestones' })), feed),
-        h('div', {}, borderWidget(null, false),
-          h('section', { class: 'panel', style: 'margin-top:16px' }, h('h3', { text: 'Total play time' }),
-            h('div', { class: 'w-big', text: `${(state.totalSeconds / 3600).toFixed(1)} h` }), h('div', { class: 'card-sub', text: 'Across every game in Crescent' })))),
+        h('div', { style: 'display:flex;flex-direction:column;gap:16px' }, borderWidget(null, false),
+          h('section', { class: 'panel' }, h('h3', { text: 'Total play time' }),
+            h('div', { class: 'w-big', text: `${(state.totalSeconds / 3600).toFixed(1)} h` }), h('div', { class: 'card-sub', text: 'Across every game in Crescent' })),
+          frameLadder())),
       widgetSection('milestones'));
   }
 
@@ -529,18 +576,65 @@
     return stage;
   }
 
+  // A dotted progress dial (play time towards the next profile picture frame)
+  function dial(fraction, big, small) {
+    const R = 54, C = 2 * Math.PI * R;
+    const arc = (C * Math.max(0.015, Math.min(1, fraction))).toFixed(1);
+    const el = h('div', { class: 'dial' });
+    el.innerHTML = `<svg viewBox="0 0 140 140" aria-hidden="true"><defs><linearGradient id="dg" x1="0" y1="0" x2="1" y2="1"><stop class="dg1" offset="0"/><stop class="dg2" offset="1"/></linearGradient></defs><circle class="d-track" cx="70" cy="70" r="${R}"/><circle class="d-arc" cx="70" cy="70" r="${R}" stroke-dasharray="${arc} ${C.toFixed(1)}"/></svg>`;
+    el.append(h('div', { class: 'd-num' }, h('b', { text: big }), h('small', { text: small })));
+    return el;
+  }
+
+  function homeTiles() {
+    const hours = state.totalSeconds / 3600;
+    const next = state.frames.filter((b) => b.hours > 0).find((b) => b.hours > hours);
+    const last = state.milestones[0];
+    const g = state.games;
+    const mini = (n, label) => h('div', { class: 'mini' }, h('b', { text: String(n) }), h('small', { text: label }));
+    return h('div', { class: 'bento-side' },
+      h('section', { class: 'tile glow' }, h('h3', { text: 'Play time' }),
+        h('div', { class: 'dial-row' },
+          dial(next ? hours / next.hours : 1, Math.floor(hours).toString(), 'hours'),
+          h('div', { class: 'dial-copy' },
+            h('b', { text: next ? `${(next.hours - hours).toFixed(1)} h to go` : 'Every frame unlocked' }),
+            h('span', { text: next ? `until ${next.name}` : 'You have collected them all.' })))),
+      h('section', { class: 'tile' }, h('h3', { text: 'Your library' }),
+        h('div', { class: 'mini-stats' }, mini(g.length, 'Games'), mini(g.filter((x) => x.state === 'installed').length, 'Installed'), mini(g.filter((x) => x.favorite).length, 'Favorites')),
+        last ? h('div', { class: 'last-ms' }, h('span', { class: 'feed-ico' }, icon(FEED_ICON[last.kind] || 'star')), h('div', {}, h('div', { text: last.text }), h('small', { text: when(last.at) }))) : null));
+  }
+
+  function frameLadder() {
+    const hours = state.totalSeconds / 3600;
+    const list = state.frames.filter((b) => b.hours > 0);
+    return h('section', { class: 'panel' }, h('h3', {}, 'Frame ladder', h('small', { class: 'card-sub', text: `${hours.toFixed(1)} h played` })),
+      h('div', { class: 'ladder' }, list.map((b) => h('div', { class: `ladder-row${hours >= b.hours ? ' done' : ''}` },
+        h('b', { text: b.name }), h('small', { text: hours >= b.hours ? 'Unlocked' : `${hours.toFixed(1)} / ${b.hours} h` }),
+        h('div', { class: 'bar' }, h('i', { style: `width:${Math.min(100, (hours / b.hours) * 100)}%` }))))));
+  }
+
   function pageHome() {
     const g = state.games;
     const hr = new Date().getHours();
     const greet = hr < 12 ? 'Good morning' : hr < 18 ? 'Good afternoon' : 'Good evening';
+    const timeEl = h('b', { class: 'clock-time' });
+    const dateEl = h('small');
+    const tick = () => {
+      const d = new Date();
+      timeEl.textContent = d.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
+      dateEl.textContent = d.toLocaleDateString([], { weekday: 'long', day: 'numeric', month: 'long' });
+    };
+    tick();
+    clearInterval(state.clockTimer);
+    state.clockTimer = setInterval(tick, 15000);
     const root = h('div', {},
-      h('div', { class: 'page-head' },
-        h('div', {}, h('h1', { text: `${greet}, ${state.profile.name}.` }), h('p', { class: 'sub', text: 'A little escape is waiting for you.' })),
-        h('span', { class: 'pill-note' }, icon('library'), `${g.length} games in your library`)));
+      h('div', { class: 'greet' },
+        h('div', {}, h('h1', {}, `${greet}, `, h('em', { text: state.profile.name }), '.'), h('p', { class: 'sub', text: 'A little escape is waiting for you.' })),
+        h('div', { class: 'clock' }, timeEl, dateEl)));
     if (!g.length) { root.append(emptyState()); return root; }
 
     const list = heroList();
-    if (list.length) root.append(heroStage(list));
+    root.append(h('div', { class: list.length ? 'bento' : 'bento solo' }, list.length ? heroStage(list) : null, homeTiles()));
 
     const recent = byRecent(g).slice(0, 5);
     root.append(
@@ -643,8 +737,8 @@
         stat('Game status', label),
         h('button', { class: `star${g.favorite ? ' on' : ''}`, style: 'position:static;margin-left:auto', type: 'button', 'aria-label': 'Toggle favorite', onclick: () => toggleFav(g) }, icon('star'))),
       h('div', { class: 'cols' },
-        h('section', {},
-          h('h3', { text: 'About the game' }), h('div', { style: 'height:12px' }),
+        h('section', { class: 'panel' },
+          h('h3', { text: 'About the game' }),
           h('p', { class: 'about-lead', text: meta?.description || 'No description found yet. Crescent keeps looking in the background.' }),
           facts.length ? h('div', { class: 'facts' }, facts.map(([k, v]) => h('div', {}, h('span', { class: 'k', text: k }), h('span', { class: 'v', text: v })))) : null,
           tagPanel(g)),
@@ -975,6 +1069,7 @@
   const colorSwatches = (colors, current, pick) => h('div', { class: 'swatches' }, colors.map((c) => {
     const b = h('button', { class: `swatch${c.toLowerCase() === (current || '').toLowerCase() ? ' on' : ''}`, type: 'button', 'aria-label': `Colour ${c}`, onclick: () => pick(c) });
     b.style.background = c;
+    b.style.setProperty('--sw', c);
     return b;
   }));
 
@@ -999,7 +1094,11 @@
 
   function lookPanel() {
     const glow = state.profile.glow || { on: false, color: '#6c8cff' };
+<<<<<<< HEAD
     const accent = state.profile.accent || { mode: 'default', color: '#f1f1f3' };
+=======
+    const accent = state.profile.accent || { mode: 'default', color: '#9d8fff' };
+>>>>>>> 5bd5647fd22f36633a1f26b57d2c5ac6a3c5cba4
     const glowColor = window.UI.colorPicker({ value: glow.color, label: 'Banner glow colour', onCommit: async (c) => { state.profile = await api.setGlow(true, c); render(false); } });
     const setAccent = async (mode, color) => {
       const r = await api.setAccent(mode, color);
@@ -1022,7 +1121,27 @@
       h('h3', { style: 'margin-top:6px', text: 'Accent colour' }),
       h('p', { class: 'sub', style: 'margin-bottom:12px', text: accent.mode === 'custom' ? 'Your own colour' : 'The colour of your interface style' }),
       colorSwatches(ACCENTS, accent.mode === 'default' ? styleAccent(state.profile.uiTheme) : accent.color, (c) => (c.toLowerCase() === styleAccent(state.profile.uiTheme).toLowerCase() ? setAccent('default') : setAccent('custom', c))),
+<<<<<<< HEAD
       h('div', { class: 'row-inline', style: 'margin-top:12px' }, accentColor, h('span', { class: 'sub', text: 'Pick any exact colour' })));
+=======
+      h('div', { class: 'row-inline', style: 'margin-top:12px' }, accentColor, h('span', { class: 'sub', text: 'Pick any exact colour' })),
+      h('h3', { style: 'margin-top:22px', text: 'Fonts' }),
+      fontRow('ui', 'Interface font', 'All the text in Crescent.'),
+      fontRow('heading', 'Headings', 'Big titles, like Home and Your library.'),
+      fontRow('numbers', 'Numbers', 'The clock, play time and counters.'));
+  }
+
+  function fontRow(key, title, hint) {
+    const now = state.profile.font?.[key] || FONT_CHOICES[key][0][0];
+    const seg = h('div', { class: 'seg inline', role: 'group', 'aria-label': title });
+    for (const [id, label, family] of FONT_CHOICES[key]) {
+      const b = h('button', { type: 'button', class: id === now ? 'on' : '', 'aria-pressed': String(id === now), text: label,
+        onclick: async () => { if (id === now) return; state.profile = await api.setFont(key, id); applyLook(); render(false); } });
+      b.style.fontFamily = family;
+      seg.append(b);
+    }
+    return h('div', { class: 'font-row' }, h('div', {}, h('b', { text: title }), h('small', { text: hint })), seg);
+>>>>>>> 5bd5647fd22f36633a1f26b57d2c5ac6a3c5cba4
   }
 
   function statusBlock() {
@@ -1101,6 +1220,15 @@
     const seg = (key, options) => h('div', { class: 'seg inline' }, options.map(([v, l]) =>
       h('button', { type: 'button', class: state.settings[key] === v ? 'on' : '', text: l, onclick: async () => { state.settings = await api.setSetting(key, v); render(false); } })));
     const group = (title, ...rows) => h('section', { class: 'set-group' }, h('h3', { text: title }), h('div', { class: 'set-card' }, rows));
+    const iconPicker = () => {
+      const now = state.profile.appIcon || 'classic';
+      return h('div', { class: 'set-row icon-row' },
+        h('div', {}, h('b', { text: 'Choose your icon' }), h('small', { text: 'Changes the icon on your desktop, in the Start menu, on the taskbar and in the system tray. The little moon inside Crescent stays the same. Windows can take a moment to show the new icon on the desktop.' })),
+        h('div', { class: 'icon-grid', role: 'group', 'aria-label': 'App icon' }, APP_ICONS.map(([id, label]) =>
+          h('button', { type: 'button', class: `icon-opt${id === now ? ' on' : ''}`, 'aria-pressed': String(id === now), 'aria-label': label,
+            onclick: async () => { if (id === now) return; state.profile = await api.setAppIcon(id); applyLook(); render(false); } },
+            h('img', { src: `logos/${id}.png`, alt: '', draggable: 'false' }), h('b', { text: label })))));
+    };
     const steamInput = h('input', { class: 'input short', value: state.settings.steamUsername || '', placeholder: 'Steam username', maxlength: '64', 'aria-label': 'Steam username' });
     const saveSteam = async () => { state.settings = await api.setSetting('steamUsername', steamInput.value.trim()); notify('Steam username saved', 'SteamCMD will sign in with it.'); };
     const signInTool = async (store) => {
@@ -1116,8 +1244,10 @@
         row('Start with Windows', 'Open Crescent when you sign in. Works in the installed app.', toggle('startWithWindows')),
         row('Page transitions', 'A small, smooth movement when you switch pages. Also used by the friends list. Turn off to switch instantly.', toggle('transitions')),
         row('Smooth Jump Back In transition', 'The Jump Back In box on the home screen fades to the next game. Turn off to switch instantly.', toggle('heroTransition')),
+        row('Keep the side menu open', 'The menu on the left always shows its names instead of unfolding when you hover over it. Only used when the window is wide enough.', toggle('sideMenuOpen')),
         row('Hide the friends list', 'Friends are not available yet. You can also use the button on the list.', toggle('friendsHidden')),
         row('Most played games layout', 'How your top games are shown on the Account page.', seg('topGamesLayout', [['list', 'List'], ['grid', '2 by 2']]))),
+      group('App icon', iconPicker()),
       group('Performance',
         row('When a game starts', 'Keep Crescent open, hide it in the system tray, or minimize it to the taskbar to save resources.', seg('onGameStart', [['keep', 'Keep open'], ['tray', 'System tray'], ['taskbar', 'Taskbar']])),
         row('Bring Crescent back when the game closes', 'Only when Crescent was hidden or minimized because a game started.', toggle('restoreAfterGame')),
@@ -1422,6 +1552,7 @@
   function render(resetScroll = false) {
     clearInterval(state.pollTimer);
     clearInterval(state.heroTimer);
+    clearInterval(state.clockTimer);
     const route = (state.route = state.stack[state.pos]);
     const i = route.indexOf(':');
     const name = i < 0 ? route : route.slice(0, i);
@@ -1479,7 +1610,7 @@
     $('#quick').replaceChildren(...byPlayed(state.games.filter((g) => g.state === 'installed' || g.state === 'updating')).slice(0, 5).map((g) => {
       const open = () => go(`game:${g.id}`);
       return h('div', { class: 'quick-item', tabindex: '0', role: 'link', 'aria-label': g.title, onclick: open, onkeydown: (e) => e.key === 'Enter' && open() },
-        h('span', { class: 'avatar', text: g.title[0].toUpperCase() }), h('span', { class: 'grow', text: g.title }), roundAction(g, true));
+        h('span', { class: 'avatar', text: g.title[0].toUpperCase() }), h('span', { class: 'grow lbl', text: g.title }), roundAction(g, true));
     }));
 
     drawMiniProfile();
@@ -1614,6 +1745,20 @@
   api.onMilestone((texts) => texts.forEach((t) => notify('Milestone reached', t)));
   $('#loader-moons').append(moons());
 
+  // "+" menu in the rail
+  const addWrap = $('#rail-add');
+  const closeAdd = () => { addWrap.classList.remove('open'); $('#rail-add-btn').setAttribute('aria-expanded', 'false'); };
+  $('#rail-add-btn').addEventListener('click', (e) => {
+    e.stopPropagation();
+    const open = addWrap.classList.toggle('open');
+    e.currentTarget.setAttribute('aria-expanded', String(open));
+  });
+  document.addEventListener('click', (e) => { if (!e.target.closest('#rail-add')) closeAdd(); });
+  $('#add-game').addEventListener('click', () => { closeAdd(); addGame(); });
+  $('#add-scan').addEventListener('click', () => { closeAdd(); rescan(); });
+  $('#add-deep').addEventListener('click', () => { closeAdd(); api.deepScan(); notify('Searching your drives', 'Crescent looks for games in the background. New games appear in your library.'); });
+  $('#add-tag').addEventListener('click', () => { closeAdd(); createTagFlow(); });
+
   $('#bell').addEventListener('click', (e) => {
     e.stopPropagation();
     const menu = $('#bell-menu');
@@ -1631,7 +1776,7 @@
 
   document.addEventListener('keydown', (e) => {
     if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'k') { e.preventDefault(); $('#search').focus(); }
-    else if (e.key === 'Escape') { $('#bell-menu').hidden = true; if (state.route.startsWith('game:') && !document.querySelector('.modal-back')) goBack('library'); }
+    else if (e.key === 'Escape') { $('#bell-menu').hidden = true; closeAdd(); if (state.route.startsWith('game:') && !document.querySelector('.modal-back')) goBack('library'); }
   });
 
   window.addEventListener('focus', async () => {

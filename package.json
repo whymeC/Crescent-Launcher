@@ -1,7 +1,11 @@
 {
   "name": "crescent-launcher",
   "productName": "Crescent",
+<<<<<<< HEAD
   "version": "1.0.8",
+=======
+  "version": "1.1.0",
+>>>>>>> 5bd5647fd22f36633a1f26b57d2c5ac6a3c5cba4
   "description": "Crescent: a game launcher that plays every game installed on your PC",
   "main": "main.js",
   "author": "Keano Koopman <keanokoopman.2009@gmail.com>",
@@ -33,6 +37,7 @@
       "milestones.js",
       "frames.js",
       "perf.js",
+      "shortcut-icons.js",
       "updates.js",
       "overlay-preload.js",
       "changelog.json",

@@ -12,18 +12,17 @@
 </head>
 <body>
   <div id="wallpaper" class="wallpaper" aria-hidden="true"></div>
+  <div class="ambient" aria-hidden="true"><i></i><i></i></div>
 
   <div class="shell" id="shell">
     <header class="titlebar">
-      <div class="brand">
-        <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><path d="M19 14.5A8 8 0 1 1 9.5 5a6.5 6.5 0 0 0 9.5 9.5z"/></svg>
-        <span>CRESCENT</span>
+      <div class="tb-pill tb-left">
+        <div class="tb-nav">
+          <button id="tb-back" class="icon-btn" type="button" aria-label="Back" data-icon="back"></button>
+          <button id="tb-fwd" class="icon-btn" type="button" aria-label="Forward" data-icon="fwd"></button>
+        </div>
+        <div id="crumb" class="crumb">Your launcher. Your universe.</div>
       </div>
-      <div class="tb-nav">
-        <button id="tb-back" class="icon-btn" type="button" aria-label="Back" data-icon="back"></button>
-        <button id="tb-fwd" class="icon-btn" type="button" aria-label="Forward" data-icon="fwd"></button>
-      </div>
-      <div id="crumb" class="crumb">Your launcher. Your universe.</div>
       <div class="search-wrap">
         <label class="search">
           <span data-icon="search"></span>
@@ -33,11 +32,13 @@
         <div id="search-menu" class="search-menu" role="listbox" hidden></div>
       </div>
       <button id="update-pill" class="update-pill" type="button" hidden></button>
-      <div class="bell-wrap">
-        <button id="bell" class="icon-btn" type="button" aria-label="Messages" aria-haspopup="true" data-icon="bell"></button>
-        <div id="bell-menu" class="bell-menu" hidden></div>
+      <div class="tb-pill tb-tools">
+        <div class="bell-wrap">
+          <button id="bell" class="icon-btn" type="button" aria-label="Messages" aria-haspopup="true" data-icon="bell"></button>
+          <div id="bell-menu" class="bell-menu" hidden></div>
+        </div>
       </div>
-      <div id="win-ctl" class="win-ctl">
+      <div id="win-ctl" class="tb-pill win-ctl">
         <button id="win-min" class="icon-btn" type="button" aria-label="Minimize" data-icon="min"></button>
         <button id="win-max" class="icon-btn" type="button" aria-label="Maximize or restore" data-icon="max"></button>
         <button id="win-close" class="icon-btn close" type="button" aria-label="Close" data-icon="close"></button>
@@ -45,22 +46,38 @@
     </header>
 
     <nav class="sidebar" aria-label="Main">
-      <div class="side-label">Your space</div>
-      <button class="side-item" type="button" data-route="home" data-icon="home">Home</button>
-      <button class="side-item" type="button" data-route="library" data-icon="library">Library</button>
-      <button class="side-item" type="button" data-route="downloads" data-icon="download">Downloads <span id="dl-count" class="count" hidden></span></button>
-      <button class="side-item" type="button" data-route="milestones" data-icon="trophy">Milestones</button>
-      <div class="side-label quick-label">Quick launch</div>
-      <div id="quick" class="quick"></div>
-      <div class="side-bottom">
-        <button class="side-item" type="button" data-route="settings" data-icon="settings">Settings</button>
-        <button id="account-card" class="account-card" type="button" data-route="account">
-          <span id="acc-bg" class="acc-bg" aria-hidden="true"></span>
-          <span class="acc-in">
-            <span id="acc-avatar" class="avatar"></span>
-            <span class="acc-text"><b id="acc-name"></b><small id="acc-sub">My account</small></span>
-          </span>
+      <div class="rail">
+        <button class="rail-logo" type="button" data-route="home" aria-label="Crescent home">
+          <span class="logo-ring"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><path d="M19 14.5A8 8 0 1 1 9.5 5a6.5 6.5 0 0 0 9.5 9.5z"/></svg></span>
+          <span class="lbl brand-word">CRESCENT</span>
         </button>
+        <div class="side-label">Your space</div>
+        <button class="side-item" type="button" data-route="home" data-icon="home"><span class="lbl">Home</span></button>
+        <button class="side-item" type="button" data-route="library" data-icon="library"><span class="lbl">Library</span></button>
+        <button class="side-item" type="button" data-route="downloads" data-icon="download"><span class="lbl">Downloads</span> <span id="dl-count" class="count" hidden></span></button>
+        <button class="side-item" type="button" data-route="milestones" data-icon="trophy"><span class="lbl">Milestones</span></button>
+        <div class="side-label quick-label">Quick launch</div>
+        <div id="quick" class="quick"></div>
+
+        <div class="side-bottom">
+          <div id="rail-add" class="rail-add-wrap">
+            <button id="rail-add-btn" class="rail-add" type="button" aria-haspopup="true" aria-expanded="false" aria-label="Create" data-icon="plus"><span class="lbl">Add to Crescent</span></button>
+            <div id="create-menu" class="create-menu" role="menu">
+              <button id="add-game" class="cm-item" type="button" role="menuitem" data-icon="plus">Add a game</button>
+              <button id="add-scan" class="cm-item" type="button" role="menuitem" data-icon="refresh">Scan for games</button>
+              <button id="add-deep" class="cm-item" type="button" role="menuitem" data-icon="disk">Search every drive</button>
+              <button id="add-tag" class="cm-item" type="button" role="menuitem" data-icon="tag">New tag</button>
+            </div>
+          </div>
+          <button class="side-item" type="button" data-route="settings" data-icon="settings"><span class="lbl">Settings</span></button>
+          <button id="account-card" class="account-card" type="button" data-route="account">
+            <span id="acc-bg" class="acc-bg" aria-hidden="true"></span>
+            <span class="acc-in">
+              <span id="acc-avatar" class="avatar"></span>
+              <span class="acc-text"><b id="acc-name"></b><small id="acc-sub">My account</small></span>
+            </span>
+          </button>
+        </div>
       </div>
     </nav>
 
@@ -71,19 +88,32 @@
     </main>
 
     <aside id="friends" class="friends" aria-label="Friends">
+<<<<<<< HEAD
       <div class="f-head">
         <h2>Friends</h2>
       </div>
       <div class="f-empty">
         <p>Friends and chat aren't connected yet.</p>
         <small>This panel is ready for an online service to plug into.</small>
+=======
+      <div class="f-card">
+        <div class="f-head">
+          <h2>Friends</h2>
+        </div>
+        <div class="f-empty">
+          <p>Friends and chat aren't connected yet.</p>
+          <small>This panel is ready for an online service to plug into.</small>
+        </div>
+>>>>>>> 5bd5647fd22f36633a1f26b57d2c5ac6a3c5cba4
       </div>
     </aside>
 
     <footer class="statusbar">
-      <span id="sb-left"></span>
-      <span id="sb-mid"></span>
-      <span id="sb-right"></span>
+      <div class="sb-pill">
+        <span id="sb-left"></span>
+        <span id="sb-mid"></span>
+        <span id="sb-right"></span>
+      </div>
     </footer>
   </div>
 
