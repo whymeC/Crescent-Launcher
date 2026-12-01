@@ -61,8 +61,6 @@ const THEMES = {
 };
 const THEME_DIR = { animated: 'videos', still: 'images' };
 const UI_STYLES = ['default', 'nature', 'cozy', 'tradition'];
-<<<<<<< HEAD
-=======
 // font choices on the Account page: interface font, heading style and number style
 const FONT_CHOICES = { ui: ['manrope', 'inter', 'nunito', 'system'], heading: ['serif', 'sans'], numbers: ['dots', 'plain'] };
 // app icons people can pick on the Settings page (files in renderer/logos)
@@ -79,7 +77,6 @@ function appIconImage(id, size) {
   return size ? img.resize({ width: size, height: size }) : img;
 }
 const cleanFont = (f) => Object.fromEntries(Object.entries(FONT_CHOICES).map(([k, list]) => [k, list.includes(f?.[k]) ? f[k] : list[0]]));
->>>>>>> 5bd5647fd22f36633a1f26b57d2c5ac6a3c5cba4
 // When someone is offline they show one of these, picked at random each time they go offline.
 const OFFLINE_LABELS = ['Offline', 'Touching Grass', 'Taking a Shower'];
 const randomOffline = () => OFFLINE_LABELS[Math.floor(Math.random() * OFFLINE_LABELS.length)];
@@ -145,11 +142,8 @@ function loadData() {
     if (!OFFLINE_LABELS.includes(data.profile.offlineLabel)) data.profile.offlineLabel = OFFLINE_LABELS[0];
     // Liquid Glass and Cartoony are gone; the colour styles are Nature, Cozy and Tradition
     if (!UI_STYLES.includes(data.profile.uiTheme)) data.profile.uiTheme = 'default';
-<<<<<<< HEAD
-=======
     data.profile.font = cleanFont(data.profile.font);
     if (!APP_ICONS.includes(data.profile.appIcon)) data.profile.appIcon = 'classic';
->>>>>>> 5bd5647fd22f36633a1f26b57d2c5ac6a3c5cba4
     // "From my wallpaper" and "From my banner" are gone; keep the colour that was picked as a normal colour
     if (!['default', 'custom'].includes(data.profile.accent?.mode)) data.profile.accent = { mode: 'custom', color: isHex(data.profile.accent?.color) ? data.profile.accent.color : '#f1f1f3' };
   } catch (err) {
@@ -398,11 +392,7 @@ async function diskInfo(games) {
 function publicProfile() {
   const p = data.profile;
   return {
-<<<<<<< HEAD
-    name: p.name, status: p.status, offlineLabel: p.offlineLabel || OFFLINE_LABELS[0], border: p.border, glow: p.glow, accent: p.accent, uiTheme: p.uiTheme,
-=======
     name: p.name, status: p.status, offlineLabel: p.offlineLabel || OFFLINE_LABELS[0], border: p.border, glow: p.glow, accent: p.accent, uiTheme: p.uiTheme, font: cleanFont(p.font), appIcon: APP_ICONS.includes(p.appIcon) ? p.appIcon : 'classic',
->>>>>>> 5bd5647fd22f36633a1f26b57d2c5ac6a3c5cba4
     avatarType: p.avatarType || 'image', avatarEdit: p.avatarEdit, bannerEdit: p.bannerEdit, miniEdit: p.miniEdit, wallpaperDim: p.wallpaperDim ?? 50,
     avatarUrl: p.avatar ? `crescent://media/${p.avatar}` : null,
     banner: p.banner ? { url: `crescent://media/${p.banner.file}`, type: p.banner.type, width: p.banner.width, height: p.banner.height } : null,

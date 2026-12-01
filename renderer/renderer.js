@@ -283,11 +283,7 @@
 
   // Interface styles. Each one is a colour palette (see styles.css); "accent" is the colour buttons get until you pick your own.
   const UI_STYLES = [
-<<<<<<< HEAD
-    { id: 'default', name: 'Default', sub: 'Classic dark', accent: '#f1f1f3' },
-=======
     { id: 'default', name: 'Lunar', sub: 'Midnight glass', accent: '#9d8fff' },
->>>>>>> 5bd5647fd22f36633a1f26b57d2c5ac6a3c5cba4
     { id: 'nature', name: 'Nature', sub: 'Deep forest greens', accent: '#8eb69b' },
     { id: 'cozy', name: 'Cozy', sub: 'Warm browns and cream', accent: '#a78d78' },
     { id: 'tradition', name: 'Tradition', sub: 'Red, gold and black', accent: '#ad0013' },
@@ -308,11 +304,6 @@
   function applyLook() {
     const p = state.profile;
     const b = document.body;
-<<<<<<< HEAD
-    for (const u of UI_STYLES) b.classList.toggle(`ui-${u.id}`, p.uiTheme === u.id);
-    b.classList.toggle('no-transitions', state.settings.transitions === false);
-    let color = p.accent?.color || '#f1f1f3';
-=======
     for (const key of Object.keys(FONT_CHOICES)) {
       const now = p.font?.[key] || FONT_CHOICES[key][0][0];
       for (const [id] of FONT_CHOICES[key]) b.classList.toggle(`${FONT_CLASS[key]}-${id}`, now === id);
@@ -321,7 +312,6 @@
     b.classList.toggle('no-transitions', state.settings.transitions === false);
     b.classList.toggle('rail-open', !!state.settings.sideMenuOpen);
     let color = p.accent?.color || '#9d8fff';
->>>>>>> 5bd5647fd22f36633a1f26b57d2c5ac6a3c5cba4
     if ((p.accent?.mode || 'default') === 'default') color = styleAccent(p.uiTheme);
     document.documentElement.style.setProperty('--accent', color);
     document.documentElement.style.setProperty('--accent-ink', inkFor(color));
@@ -421,11 +411,7 @@
       ? [h('div', { class: 'w-big', text: 'All unlocked' }), h('div', { class: 'card-sub', text: 'You have every frame.' })]
       : left === 0
         ? [h('div', { class: 'w-big', text: 'Unlocked' }), h('div', { class: 'card-sub', text: `${b.name} is yours.` })]
-<<<<<<< HEAD
-        : [h('div', { class: 'w-big', text: `${left.toFixed(1)} h` }), h('div', { class: 'bar' }, h('i', { style: `width:${Math.min(100, (hours / b.hours) * 100)}%` })), h('div', { class: 'card-sub', style: 'margin-top:6px', text: `until the ${b.name} frame` })];
-=======
         : [h('div', { class: 'w-big', text: `${left.toFixed(1)} h` }), h('div', { class: 'bar' }, h('i', { style: `width:${Math.min(100, (hours / b.hours) * 100)}%` })), h('div', { class: 'card-sub', style: 'margin-top:6px', text: `until ${b.name}` })];
->>>>>>> 5bd5647fd22f36633a1f26b57d2c5ac6a3c5cba4
     return h('section', { class: 'panel widget' }, h('h3', { text: 'Hours until frame' }), body, removable ? removeX(widget) : null);
   }
   const removeX = (w) => h('button', { class: 'w-x', type: 'button', 'aria-label': 'Remove widget', onclick: async () => { state.widgets = await api.removeWidget(w.id); render(false); } }, icon('x'));
@@ -438,15 +424,6 @@
   function widgetCard(w) {
     if (w.type === 'border-hours') return borderWidget(w, true);
     if (['image', 'gif', 'video'].includes(w.type)) {
-<<<<<<< HEAD
-      // the widget is as big as the picture, GIF or video that was uploaded (and shrinks to fit when the page is narrower)
-      const box = h('div', { class: 'w-media' });
-      const ww = w.width || 320, hh = w.height || 180;
-      box.style.aspectRatio = `${ww} / ${hh}`;
-      box.append(w.type === 'video' ? videoEl(w.url, null) : h('img', { src: w.url, alt: '' }));
-      const card = h('section', { class: 'panel widget media-widget' }, box, removeX(w));
-      card.style.width = `${ww}px`;
-=======
       // Not shown at the file's pixel size. Every picture, GIF or video gets about the same area and only its shape
       // follows the file: wide ones get a bit wider and flatter, tall ones a bit narrower and taller.
       const { w: boxW, ratio } = mediaSize(w.width, w.height);
@@ -455,7 +432,6 @@
       box.append(w.type === 'video' ? videoEl(w.url, null) : h('img', { src: w.url, alt: '' }));
       const card = h('section', { class: 'panel widget media-widget' }, box, removeX(w));
       card.style.width = `${boxW}px`; // shrinks to fit when the page is narrower, the height follows
->>>>>>> 5bd5647fd22f36633a1f26b57d2c5ac6a3c5cba4
       return card;
     }
     const g = state.games.find((x) => x.id === w.gameId);
@@ -1094,11 +1070,7 @@
 
   function lookPanel() {
     const glow = state.profile.glow || { on: false, color: '#6c8cff' };
-<<<<<<< HEAD
-    const accent = state.profile.accent || { mode: 'default', color: '#f1f1f3' };
-=======
     const accent = state.profile.accent || { mode: 'default', color: '#9d8fff' };
->>>>>>> 5bd5647fd22f36633a1f26b57d2c5ac6a3c5cba4
     const glowColor = window.UI.colorPicker({ value: glow.color, label: 'Banner glow colour', onCommit: async (c) => { state.profile = await api.setGlow(true, c); render(false); } });
     const setAccent = async (mode, color) => {
       const r = await api.setAccent(mode, color);
@@ -1121,9 +1093,6 @@
       h('h3', { style: 'margin-top:6px', text: 'Accent colour' }),
       h('p', { class: 'sub', style: 'margin-bottom:12px', text: accent.mode === 'custom' ? 'Your own colour' : 'The colour of your interface style' }),
       colorSwatches(ACCENTS, accent.mode === 'default' ? styleAccent(state.profile.uiTheme) : accent.color, (c) => (c.toLowerCase() === styleAccent(state.profile.uiTheme).toLowerCase() ? setAccent('default') : setAccent('custom', c))),
-<<<<<<< HEAD
-      h('div', { class: 'row-inline', style: 'margin-top:12px' }, accentColor, h('span', { class: 'sub', text: 'Pick any exact colour' })));
-=======
       h('div', { class: 'row-inline', style: 'margin-top:12px' }, accentColor, h('span', { class: 'sub', text: 'Pick any exact colour' })),
       h('h3', { style: 'margin-top:22px', text: 'Fonts' }),
       fontRow('ui', 'Interface font', 'All the text in Crescent.'),
@@ -1141,7 +1110,6 @@
       seg.append(b);
     }
     return h('div', { class: 'font-row' }, h('div', {}, h('b', { text: title }), h('small', { text: hint })), seg);
->>>>>>> 5bd5647fd22f36633a1f26b57d2c5ac6a3c5cba4
   }
 
   function statusBlock() {

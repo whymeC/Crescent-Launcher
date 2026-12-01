@@ -161,8 +161,6 @@
       "A profile picture that is a video or GIF now keeps the zoom and position you set in the editor.",
       "The border of an uploaded banner now sticks to the banner, so no thin line of the background shows through."
     ]
-<<<<<<< HEAD
-=======
   },
   "2.0.0": {
     "features": [
@@ -183,6 +181,5 @@
     "optimizations": [
       "Fewer layout changes when the friends list opens and closes."
     ]
->>>>>>> 5bd5647fd22f36633a1f26b57d2c5ac6a3c5cba4
   }
 }
